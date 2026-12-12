@@ -1,0 +1,31 @@
+{
+  "name": "এহয়াউল উলুম আরবিয়া মাদ্রাসা",
+  "short_name": "এহয়াউল উলুম",
+  "description": "এহয়াউল উলুম আরবিয়া মাদ্রাসা ম্যানেজমেন্ট ও অনলাইন পোর্টাল",
+  "start_url": "/Ehyaul-Ulum-Madrasa/",
+  "scope": "/Ehyaul-Ulum-Madrasa/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#065f46",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
