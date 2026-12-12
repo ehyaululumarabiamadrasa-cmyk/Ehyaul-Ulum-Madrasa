@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.ehyaululumarabiamadrasa_cmyk.twa",
+        "sha256_cert_fingerprints": ["18:66:8F:51:82:77:AA:57:D6:04:47:4F:84:5A:2A:5F:92:47:8C:95:10:A6:89:96:80:46:F1:48:1B:0D:F8:30"]
+      }
+    }]
