@@ -1,0 +1,68 @@
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+export const firebaseConfig = {
+  apiKey: "AIzaSyARYK618UPQuh7IsgQJ0G3C8AJZCd94Odo",
+  authDomain: "ehyaul-ulum-arabia-madrasa.firebaseapp.com",
+  projectId: "ehyaul-ulum-arabia-madrasa",
+  storageBucket: "ehyaul-ulum-arabia-madrasa.firebasestorage.app",
+  messagingSenderId: "217725756907",
+  appId: "1:217725756907:web:f9d50d7158a4a7f32b65ae"
+};
+
+export const SUPER_ADMIN = "ehyaululumarabiamadrasa@gmail.com";
+export const fbApp = initializeApp(firebaseConfig);
+export const auth = getAuth(fbApp);
+export const db = getFirestore(fbApp);
+
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+export const fmt = n => Number(n || 0).toLocaleString('bn-BD');
+export const today = () => new Date().toISOString().split('T')[0];
+
+export function toast(msg, err = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-white text-sm font-semibold ${err ? 'bg-red-600' : 'bg-emerald-700'}`;
+  setTimeout(() => el.classList.add('hidden'), 3500);
+}
+
+export async function fetchCol(name) {
+  const snap = await getDocs(collection(db, name));
+  const arr = [];
+  snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+  return arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+export async function createSecondaryAuthUser(email, password) {
+  const secApp = initializeApp(firebaseConfig, "Sec_" + Date.now());
+  const secAuth = getAuth(secApp);
+  try {
+    await createUserWithEmailAndPassword(secAuth, email, password);
+    await signOut(secAuth);
+  } finally {
+    await deleteApp(secApp);
+  }
+}
+
+export function compressPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxW = 240;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
