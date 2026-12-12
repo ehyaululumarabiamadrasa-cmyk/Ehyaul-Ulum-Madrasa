@@ -27,7 +27,6 @@ export const adminHTML = `
       </div>
     </div>
 
-    <!-- ড্যাশবোর্ড -->
     <div id="tab-overview" class="admin-tab space-y-4">
       <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
         <div class="bg-white p-4 rounded-xl border"><p class="text-xs text-slate-500">মোট শিক্ষার্থী</p><p id="stat-students" class="text-xl font-bold text-emerald-700">0</p></div>
@@ -44,7 +43,30 @@ export const adminHTML = `
       <div class="bg-white p-4 rounded-xl border text-xs md:text-sm text-slate-600">হোস্টেল আবাসিক: <b id="stat-hostel">0</b> | তালিকাভুক্ত দাতা: <b id="stat-donors-count">0</b> (মোট ৳ <b id="stat-donors-sum">0</b>) | নতুন বার্তা: <b id="stat-msg-count">0</b> টি</div>
     </div>
 
-    <!-- শিক্ষার্থী ম্যানেজমেন্ট ও এডিট মডাল -->
+    <!-- বিজ্ঞপ্তি ও ফটো গ্যালারি ম্যানেজমেন্ট -->
+    <div id="tab-media" class="admin-tab hidden space-y-5">
+      <div class="bg-white p-4 rounded-2xl border space-y-3">
+        <h3 class="font-bold text-emerald-800">📢 মাদ্রাসার নতুন বিজ্ঞপ্তি (নোটিশ) প্রকাশ করুন</h3>
+        <form id="notice-form" class="grid md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border text-xs">
+          <input id="not-date" required type="date" class="border rounded-lg px-2.5 py-2 bg-white" />
+          <input id="not-title" required type="text" placeholder="বিজ্ঞপ্তির শিরোনাম *" class="border rounded-lg px-2.5 py-2 md:col-span-2" />
+          <button type="submit" class="bg-emerald-700 text-white px-3 py-2 rounded-lg font-bold">বিজ্ঞপ্তি প্রকাশ করুন</button>
+          <textarea id="not-body" required rows="2" placeholder="বিজ্ঞপ্তির বিস্তারিত লিখুন... *" class="border rounded-lg px-2.5 py-2 md:col-span-4"></textarea>
+        </form>
+        <div id="not-list-body" class="space-y-2 text-xs"></div>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border space-y-3">
+        <h3 class="font-bold text-emerald-800">📸 হোম পেজের জন্য মাদ্রাসার ছবি যুক্ত করুন</h3>
+        <form id="gallery-form" class="grid md:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border text-xs items-center">
+          <input id="gal-title" required type="text" placeholder="ছবির ক্যাপশন / পরিচিতি *" class="border rounded-lg px-2.5 py-2 bg-white" />
+          <input id="gal-photo" required type="file" accept="image/*" class="border rounded-lg px-2 py-1.5 bg-white" />
+          <button type="submit" class="bg-blue-700 text-white px-3 py-2 rounded-lg font-bold">ছবি আপলোড করুন</button>
+        </form>
+        <div id="gal-list-body" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div>
+      </div>
+    </div>
+
     <div id="tab-students" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <div class="flex flex-wrap justify-between gap-2"><h3 class="font-bold text-emerald-800">শিক্ষার্থী ম্যানেজমেন্ট</h3><input id="stu-search" oninput="app.renderStudents()" type="text" placeholder="নাম/দাখিলা খুঁজুন" class="border rounded-lg px-2.5 py-1 text-xs" /></div>
       <form id="student-form" class="grid md:grid-cols-6 gap-2 bg-slate-50 p-3 rounded-xl border">
@@ -78,7 +100,6 @@ export const adminHTML = `
       </form>
     </div>
 
-    <!-- শিক্ষক -->
     <div id="tab-teachers" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <h3 class="font-bold text-emerald-800">শিক্ষক ম্যানেজমেন্ট</h3>
       <form id="teacher-form" class="grid md:grid-cols-5 gap-2 bg-slate-50 p-3 rounded-xl border">
@@ -91,13 +112,11 @@ export const adminHTML = `
       <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">নাম</th><th class="p-2">পদবি</th><th class="p-2">মোবাইল</th><th class="p-2">বেতন</th><th class="p-2">মুছুন</th></tr></thead><tbody id="tch-list-body"></tbody></table></div>
     </div>
 
-    <!-- ভর্তি আবেদন ও ফি -->
     <div id="tab-admissions" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <h3 class="font-bold text-emerald-800">অনলাইন ভর্তির আবেদনসমূহ (ছবি ও ১৫০০ টাকা ফি সহ)</h3>
       <div id="adm-list-body" class="space-y-3 text-xs"></div>
     </div>
 
-    <!-- বেতন ও দান যাচাই -->
     <div id="tab-payments" class="admin-tab hidden space-y-4">
       <div class="bg-white p-4 rounded-2xl border space-y-2">
         <h3 class="font-bold text-blue-900">মাসিক বেতন পেমেন্ট যাচাই</h3>
@@ -109,13 +128,11 @@ export const adminHTML = `
       </div>
     </div>
 
-    <!-- সংশোধন আবেদন -->
     <div id="tab-corrections" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <h3 class="font-bold text-emerald-800">শিক্ষার্থীদের তথ্য সংশোধন আবেদনসমূহ</h3>
       <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">নাম ও দাখিলা/রোল</th><th class="p-2">ভুল ও সঠিক তথ্য</th><th class="p-2">মোবাইল</th><th class="p-2">অবস্থা</th><th class="p-2">অ্যাকশন</th></tr></thead><tbody id="cor-list-body"></tbody></table></div>
     </div>
 
-    <!-- হিসাব-নিকাশ -->
     <div id="tab-accounts" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <div class="flex flex-wrap justify-between gap-2"><h3 class="font-bold text-emerald-800">পুরাতন ও বর্তমান হিসাব-নিকাশ</h3><div class="flex gap-2 no-print"><select id="acc-filter" onchange="app.renderAccounts()" class="border rounded-lg px-2 py-1 text-xs"><option value="সব">সব</option><option value="বর্তমান">বর্তমান</option><option value="পুরাতন">পুরাতন</option></select><button onclick="window.print()" class="bg-slate-700 text-white px-3 py-1 rounded-lg text-xs">প্রিন্ট</button></div></div>
       <form id="account-form" class="grid md:grid-cols-6 gap-2 bg-slate-50 p-3 rounded-xl border no-print">
@@ -128,7 +145,6 @@ export const adminHTML = `
       <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">তারিখ</th><th class="p-2">সময়</th><th class="p-2">বিবরণ</th><th class="p-2">ধরন</th><th class="p-2">টাকা</th><th class="p-2 no-print">মুছুন</th></tr></thead><tbody id="acc-list-body"></tbody></table></div>
     </div>
 
-    <!-- হোস্টেল ও দাতা -->
     <div id="tab-hostel" class="admin-tab hidden space-y-4">
       <div class="bg-white p-4 rounded-2xl border space-y-3">
         <h3 class="font-bold text-emerald-800">হোস্টেল ব্যবস্থাপনা</h3>
@@ -155,7 +171,6 @@ export const adminHTML = `
       </div>
     </div>
 
-    <!-- ফলাফল প্রকাশ -->
     <div id="tab-results" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <h3 class="font-bold text-emerald-800">পরীক্ষার ফলাফল প্রকাশ</h3>
       <form id="result-form" class="grid md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border">
@@ -171,13 +186,11 @@ export const adminHTML = `
       <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">পরীক্ষা/শ্রেণি</th><th class="p-2">নাম</th><th class="p-2">রোল/দাখিলা</th><th class="p-2">নম্বর/গ্রেড</th><th class="p-2">ফলাফল</th><th class="p-2">মুছুন</th></tr></thead><tbody id="res-list-body"></tbody></table></div>
     </div>
 
-    <!-- বার্তা -->
     <div id="tab-messages" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <h3 class="font-bold text-emerald-800">ভিজিটরদের বার্তাসমূহ</h3>
       <div id="msg-list-body" class="space-y-2"></div>
     </div>
 
-    <!-- সহকারী এডমিন (শুধু সুপার এডমিন) -->
     <div id="tab-admins" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <h3 class="font-bold text-blue-900">সহকারী এডমিন ব্যবস্থাপনা (শুধু সুপার এডমিন)</h3>
       <form id="assistant-form" class="grid md:grid-cols-4 gap-2 bg-blue-50 p-3 rounded-xl border border-blue-200">
@@ -189,7 +202,6 @@ export const adminHTML = `
       <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">নাম</th><th class="p-2">ইমেইল</th><th class="p-2">পদবি</th><th class="p-2">বাতিল করুন</th></tr></thead><tbody id="ast-list-body"></tbody></table></div>
     </div>
 
-    <!-- সেটিংস ও পেমেন্ট নম্বর -->
     <div id="tab-settings" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <h3 class="font-bold text-emerald-800">ওয়েবসাইট, পেমেন্ট নম্বর ও সোশ্যাল লিংক সেটিংস</h3>
       <form id="settings-form" class="space-y-2.5 text-xs md:text-sm">
