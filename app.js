@@ -1,4 +1,4 @@
-import { db, esc, fmt, today, toast, compressPhoto } from "./fb.js";
+import { db, esc, fmt, today, toast, fetchCol, compressPhoto } from "./fb.js";
 import { collection, doc, addDoc, getDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { publicPagesHTML } from "./public-pages.js";
 import { admissionHTML } from "./admission-ui.js";
@@ -11,6 +11,7 @@ document.getElementById('admin-view').innerHTML = adminHTML;
 
 let payNums = { bkash: '', nagad: '', rocket: '' };
 let admPhotoData = '';
+let galleryCache = [];
 
 export async function loadPublicSettings() {
   try {
@@ -40,25 +41,42 @@ export async function loadPublicSettings() {
     document.getElementById('set-committee').value = d.committee || document.getElementById('pub-committee').innerText;
   } catch (e) {}
 }
-loadPublicSettings();
 
-// ভর্তি ফর্ম নাম ও ছবি হ্যান্ডলার
+export async function loadHomeMedia() {
+  try {
+    const [notices, gallery] = await Promise.all([fetchCol('notices'), fetchCol('gallery')]);
+    galleryCache = gallery;
+    document.getElementById('home-notices').innerHTML = notices.length ? notices.map(n => `
+      <div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h4 class="font-bold text-emerald-900 text-base">${esc(n.title)}</h4>
+          <span class="text-xs text-slate-500 bg-white px-2.5 py-0.5 rounded-full border">${esc(n.date)}</span>
+        </div>
+        <p class="text-slate-700 leading-relaxed whitespace-pre-line">${esc(n.body)}</p>
+      </div>`).join('') : `<p class="text-slate-500 bg-slate-50 p-4 rounded-xl border">এখনো কোনো বিজ্ঞপ্তি প্রকাশ করা হয়নি। এডমিন প্যানেলের "বিজ্ঞপ্তি ও গ্যালারি" থেকে নতুন বিজ্ঞপ্তি যোগ করুন।</p>`;
+
+    document.getElementById('home-gallery').innerHTML = gallery.length ? gallery.map((g, idx) => `
+      <div onclick="app.openGallery(${idx})" class="cursor-pointer group rounded-2xl overflow-hidden border shadow-sm bg-slate-50 hover:shadow-md transition">
+        <img src="${g.image}" alt="${esc(g.title)}" class="w-full h-48 object-cover group-hover:scale-105 transition duration-300" />
+        <p class="p-2.5 text-xs md:text-sm font-semibold text-slate-700 text-center">${esc(g.title)}</p>
+      </div>`).join('') : `<p class="text-slate-500 text-sm col-span-full bg-slate-50 p-4 rounded-xl border">এখনো কোনো ছবি যুক্ত করা হয়নি। এডমিন প্যানেলের "বিজ্ঞপ্তি ও গ্যালারি" থেকে ছবি আপলোড করুন।</p>`;
+  } catch (e) {}
+}
+
+loadPublicSettings();
+loadHomeMedia();
+
 document.getElementById('adm-stu-date').value = today();
 document.getElementById('adm-name').addEventListener('input', e => {
   const val = e.target.value.trim() || '............................................';
   document.querySelectorAll('.adm-fill-name').forEach(el => el.textContent = val);
 });
 document.getElementById('adm-photo').addEventListener('change', async e => {
-  const file = e.target.files[0];
-  if (!file) return;
-  try {
-    admPhotoData = await compressPhoto(file);
-    document.getElementById('adm-photo-preview').src = admPhotoData;
-    toast('ছবি যুক্ত হয়েছে!');
-  } catch (err) { toast('ছবি প্রসেস করা যায়নি', true); }
+  const file = e.target.files[0]; if (!file) return;
+  try { admPhotoData = await compressPhoto(file, 240); document.getElementById('adm-photo-preview').src = admPhotoData; toast('ছবি যুক্ত হয়েছে!'); }
+  catch (err) { toast('ছবি প্রসেস করা যায়নি', true); }
 });
 
-// ভর্তি আবেদন জমা
 document.getElementById('admission-form').addEventListener('submit', async e => {
   e.preventDefault();
   if (!admPhotoData) { toast('দয়া করে শিক্ষার্থীর ছবি যুক্ত করুন', true); return; }
@@ -86,32 +104,21 @@ document.getElementById('admission-form').addEventListener('submit', async e => 
   } catch (err) { toast('আবেদন জমা হয়নি!', true); }
 });
 
-// দান ও চাঁদা জমা
 document.getElementById('donate-form').addEventListener('submit', async e => {
   e.preventDefault();
   const data = {
-    name: document.getElementById('don-pub-name').value.trim(),
-    phone: document.getElementById('don-pub-phone').value.trim(),
-    type: document.getElementById('don-pub-type').value,
-    amount: Number(document.getElementById('don-pub-amount').value),
-    method: document.getElementById('don-pub-method').value,
-    sender: document.getElementById('don-pub-sender').value.trim(),
-    trxId: document.getElementById('don-pub-trx').value.trim(),
-    status: 'অপেক্ষমাণ', date: today(), createdAt: Date.now()
+    name: document.getElementById('don-pub-name').value.trim(), phone: document.getElementById('don-pub-phone').value.trim(),
+    type: document.getElementById('don-pub-type').value, amount: Number(document.getElementById('don-pub-amount').value),
+    method: document.getElementById('don-pub-method').value, sender: document.getElementById('don-pub-sender').value.trim(),
+    trxId: document.getElementById('don-pub-trx').value.trim(), status: 'অপেক্ষমাণ', date: today(), createdAt: Date.now()
   };
   try {
     await addDoc(collection(db, 'online_donations'), data);
-    document.getElementById('donate-receipt').innerHTML = `
-      <div class="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-sm space-y-1">
-        <div class="flex justify-between"><b>দান/চাঁদা রশিদ (জাযাকাল্লাহু খাইরান)</b><button onclick="window.print()" class="no-print bg-emerald-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div>
-        <p>দাতা: ${esc(data.name)} | খাত: ${esc(data.type)} | পরিমাণ: ৳ ${fmt(data.amount)}</p>
-        <p>মাধ্যম: ${esc(data.method)} | TrxID: ${esc(data.trxId)}</p>
-      </div>`;
+    document.getElementById('donate-receipt').innerHTML = `<div class="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-sm space-y-1"><div class="flex justify-between"><b>দান/চাঁদা রশিদ (জাযাকাল্লাহু খাইরান)</b><button onclick="window.print()" class="no-print bg-emerald-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>দাতা: ${esc(data.name)} | খাত: ${esc(data.type)} | পরিমাণ: ৳ ${fmt(data.amount)}</p><p>মাধ্যম: ${esc(data.method)} | TrxID: ${esc(data.trxId)}</p></div>`;
     e.target.reset(); toast('দানের তথ্য সফলভাবে জমা হয়েছে!');
   } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
 });
 
-// মাসিক বেতন জমা
 document.getElementById('fee-form').addEventListener('submit', async e => {
   e.preventDefault();
   const data = {
@@ -123,17 +130,11 @@ document.getElementById('fee-form').addEventListener('submit', async e => {
   };
   try {
     await addDoc(collection(db, 'fee_payments'), data);
-    document.getElementById('fee-receipt').innerHTML = `
-      <div class="p-4 bg-blue-50 border border-blue-300 rounded-2xl text-sm space-y-1">
-        <div class="flex justify-between"><b>মাসিক বেতন জমার রশিদ</b><button onclick="window.print()" class="no-print bg-blue-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div>
-        <p>শিক্ষার্থী: ${esc(data.name)} (দাখিলা: ${esc(data.dakhila)}) | মাস: ${esc(data.month)}</p>
-        <p>পরিমাণ: ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)} | অবস্থা: যাচাইয়ের অপেক্ষায়</p>
-      </div>`;
+    document.getElementById('fee-receipt').innerHTML = `<div class="p-4 bg-blue-50 border border-blue-300 rounded-2xl text-sm space-y-1"><div class="flex justify-between"><b>মাসিক বেতন জমার রশিদ</b><button onclick="window.print()" class="no-print bg-blue-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>শিক্ষার্থী: ${esc(data.name)} (দাখিলা: ${esc(data.dakhila)}) | মাস: ${esc(data.month)}</p><p>পরিমাণ: ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)} | অবস্থা: যাচাইয়ের অপেক্ষায়</p></div>`;
     e.target.reset(); toast('বেতনের তথ্য জমা হয়েছে!');
   } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
 });
 
-// তথ্য সংশোধন ও যোগাযোগ
 document.getElementById('correction-form').addEventListener('submit', async e => {
   e.preventDefault();
   try {
@@ -173,6 +174,12 @@ window.app = {
     window.app.toggleDrawer(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
+  openGallery: idx => {
+    const g = galleryCache[idx]; if (!g) return;
+    document.getElementById('gal-modal-img').src = g.image;
+    document.getElementById('gal-modal-title').textContent = g.title;
+    document.getElementById('gallery-modal').classList.remove('hidden');
+  },
   copyPay: k => { navigator.clipboard.writeText(payNums[k] || ''); toast('নম্বর কপি হয়েছে!'); },
   copyPermAddr: () => {
     const chk = document.getElementById('adm-same-addr').checked;
@@ -194,4 +201,4 @@ window.app = {
   }
 };
 
-setupAdmin(loadPublicSettings);
+setupAdmin(loadPublicSettings, loadHomeMedia);
