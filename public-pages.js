@@ -1,30 +1,63 @@
 export const publicPagesHTML = `
   <!-- মূল পাতা -->
-  <div id="page-home" class="pub-page space-y-6">
-    <div class="bg-gradient-to-br from-emerald-900 via-emerald-800 to-blue-950 text-white rounded-3xl p-6 md:p-10 shadow-xl">
+  <div id="page-home" class="pub-page space-y-8">
+    <div class="bg-gradient-to-br from-emerald-900 via-emerald-800 to-blue-950 text-white rounded-3xl p-6 md:p-12 shadow-xl">
       <div class="grid md:grid-cols-4 gap-6 items-center">
-        <div class="md:col-span-3 space-y-3">
+        <div class="md:col-span-3 space-y-4">
           <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full">বিসমিল্লাহির রাহমানির রাহীম</span>
           <h2 class="text-2xl md:text-4xl font-bold leading-snug">এহয়াউল উলুম আরবিয়া মাদ্রাসায় স্বাগতম</h2>
           <p class="text-emerald-100 text-sm md:text-base">কুরআন, হাদীস, ফিকহ ও আরবি সাহিত্যের পাশাপাশি যুগোপযোগী সাধারণ শিক্ষার সমন্বয়ে আদর্শ ও যোগ্য আলেমে দ্বীন গড়ার নির্ভরযোগ্য প্রতিষ্ঠান।</p>
-          <p class="text-xs text-amber-200 pt-1">উপরের ডানদিকের ৩-লাইন (☰) মেনুতে ক্লিক করে সকল সেবা ব্যবহার করুন।</p>
-          <div class="flex flex-wrap gap-2.5 pt-2">
-            <button onclick="app.openPage('admission')" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-4 py-2.5 rounded-xl text-sm shadow">অনলাইন ভর্তি</button>
-            <button onclick="app.openPage('donate')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow">দান ও চাঁদা</button>
-            <button onclick="app.openPage('fees')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm shadow">মাসিক বেতন</button>
-            <button onclick="app.openPage('result')" class="bg-white/15 border border-white/30 px-4 py-2.5 rounded-xl text-sm font-semibold">ফলাফল</button>
+          <div class="pt-1">
+            <div class="inline-block bg-white/15 border border-amber-300/60 px-5 py-3 rounded-2xl">
+              <p class="text-amber-300 font-bold text-base md:text-xl">“দ্বীনি এলেম অর্জন করা প্রত্যেক নর-নারীর উপর ফরজ।”</p>
+            </div>
           </div>
         </div>
         <div class="hidden md:flex justify-center">
-          <img src="logo.jpg" onerror="this.onerror=null; this.src='Logo.jpg';" class="w-40 h-40 rounded-full bg-white p-2 shadow-2xl object-contain border-4 border-amber-400" />
+          <img src="logo.jpg" onerror="this.onerror=null; this.src='Logo.jpg';" class="w-44 h-44 rounded-full bg-white p-2 shadow-2xl object-contain border-4 border-amber-400" />
         </div>
       </div>
     </div>
+
+    <!-- মাদ্রাসার বিজ্ঞপ্তি / নোটিশ বোর্ড -->
+    <div class="bg-white p-6 rounded-2xl border border-emerald-200 shadow-sm space-y-4">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="text-xl font-bold text-emerald-800 flex items-center gap-2">📢 মাদ্রাসার জরুরি বিজ্ঞপ্তি (নোটিশ বোর্ড)</h3>
+        <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">সর্বশেষ ঘোষণা</span>
+      </div>
+      <div id="home-notices" class="space-y-3 text-sm">
+        <p class="text-slate-500">বিজ্ঞপ্তি লোড হচ্ছে...</p>
+      </div>
+    </div>
+
+    <!-- মাদ্রাসার ফটো গ্যালারি -->
+    <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
+      <div class="border-b pb-2">
+        <h3 class="text-xl font-bold text-emerald-800">📸 মাদ্রাসার ফটো গ্যালারি</h3>
+        <p class="text-xs text-slate-500">মাদ্রাসা ভবন, শিক্ষা কার্যক্রম ও বিভিন্ন অনুষ্ঠানের স্থিরচিত্র (বড় করে দেখতে ছবির ওপর ক্লিক করুন)</p>
+      </div>
+      <div id="home-gallery" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        <p class="text-slate-500 text-sm col-span-full">ছবি লোড হচ্ছে...</p>
+      </div>
+    </div>
+
+    <!-- দ্রুত সেবা কার্ড -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center text-sm font-bold">
       <button onclick="app.openPage('about')" class="bg-white p-4 rounded-2xl border shadow-sm hover:border-emerald-500">🕌 মাদ্রাসা সম্পর্কে</button>
       <button onclick="app.openPage('correction')" class="bg-white p-4 rounded-2xl border shadow-sm hover:border-emerald-500">✏️ তথ্য সংশোধন</button>
       <button onclick="app.openPage('contact')" class="bg-white p-4 rounded-2xl border shadow-sm hover:border-emerald-500">📞 যোগাযোগ</button>
       <button onclick="app.toggleDrawer(true)" class="bg-emerald-50 text-emerald-800 p-4 rounded-2xl border border-emerald-200 shadow-sm">☰ সকল মেনু</button>
+    </div>
+  </div>
+
+  <!-- ছবি বড় করে দেখার পপ-আপ -->
+  <div id="gallery-modal" onclick="this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
+    <div class="max-w-3xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <img id="gal-modal-img" class="w-full max-h-[75vh] object-contain bg-black" />
+      <div class="p-3 flex justify-between items-center">
+        <p id="gal-modal-title" class="font-bold text-sm text-slate-800"></p>
+        <button onclick="document.getElementById('gallery-modal').classList.add('hidden')" class="bg-slate-200 px-3 py-1 rounded-lg text-xs font-bold">বন্ধ করুন ✕</button>
+      </div>
     </div>
   </div>
 
@@ -120,7 +153,6 @@ export const publicPagesHTML = `
     </div>
   </div>
 
-  <!-- অনলাইন ভর্তি কন্টেইনার -->
   <div id="page-admission" class="pub-page hidden"></div>
 
   <!-- তথ্য সংশোধন আবেদন -->
