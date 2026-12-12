@@ -1,13 +1,14 @@
-import { auth, db, SUPER_ADMIN, esc, fmt, today, toast, fetchCol, createSecondaryAuthUser } from "./fb.js";
+import { auth, db, SUPER_ADMIN, esc, fmt, today, toast, fetchCol, createSecondaryAuthUser, compressPhoto } from "./fb.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { collection, doc, addDoc, getDoc, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const st = { students:[], teachers:[], hostel:[], donors:[], accounts:[], admissions:[], fees:[], onlineDon:[], corrections:[], results:[], messages:[], admins:[] };
+const st = { students:[], teachers:[], hostel:[], donors:[], accounts:[], admissions:[], fees:[], onlineDon:[], corrections:[], results:[], messages:[], admins:[], notices:[], gallery:[] };
 let isSuper = false;
 
-export function setupAdmin(reloadPublic) {
+export function setupAdmin(reloadPublic, reloadMedia) {
   document.getElementById('acc-date').value = today();
   document.getElementById('don-date').value = today();
+  document.getElementById('not-date').value = today();
 
   onAuthStateChanged(auth, async user => {
     const adminLinks = document.getElementById('drawer-admin-links');
@@ -53,8 +54,25 @@ export function setupAdmin(reloadPublic) {
       await addDoc(collection(db, col), { ...data, createdAt: Date.now() });
       form.reset(); if (resetDate) document.getElementById(resetDate).value = today();
       toast('সংরক্ষিত হয়েছে!'); loadAllAdminData();
+      if ((col === 'notices' || col === 'gallery') && reloadMedia) reloadMedia();
     } catch (e) { toast('সংরক্ষণ ব্যর্থ!', true); }
   }
+
+  document.getElementById('notice-form').addEventListener('submit', e => {
+    e.preventDefault();
+    add('notices', { date: val('not-date'), title: val('not-title'), body: val('not-body') }, e.target, 'not-date');
+  });
+
+  document.getElementById('gallery-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const file = document.getElementById('gal-photo').files[0];
+    if (!file) return;
+    try {
+      toast('ছবি আপলোড হচ্ছে...');
+      const image = await compressPhoto(file, 720);
+      await add('gallery', { title: val('gal-title'), image }, e.target);
+    } catch (err) { toast('ছবি আপলোড ব্যর্থ!', true); }
+  });
 
   document.getElementById('student-form').addEventListener('submit', e => { e.preventDefault(); add('students', { name:val('stu-name'), father:val('stu-father'), dakhila:val('stu-dakhila'), roll:val('stu-roll'), className:val('stu-class'), phone:val('stu-phone') }, e.target); });
   document.getElementById('teacher-form').addEventListener('submit', e => { e.preventDefault(); add('teachers', { name:val('tch-name'), role:val('tch-role'), phone:val('tch-phone'), salary:Number(val('tch-salary')) }, e.target); });
@@ -110,13 +128,10 @@ export function setupAdmin(reloadPublic) {
       document.querySelectorAll('.admin-tab').forEach(el => el.classList.add('hidden'));
       document.getElementById('tab-' + tab).classList.remove('hidden');
     },
-    loadAllAdminData,
-    renderAccounts,
-    renderStudents,
+    loadAllAdminData, renderAccounts, renderStudents,
     adminLogout: async () => { await signOut(auth); window.app.openPage('home'); toast('লগআউট সম্পন্ন'); },
     editStudent: id => {
-      const s = st.students.find(x => x.id === id);
-      if (!s) return;
+      const s = st.students.find(x => x.id === id); if (!s) return;
       document.getElementById('edit-stu-id').value = s.id;
       document.getElementById('edit-stu-name').value = s.name || '';
       document.getElementById('edit-stu-father').value = s.father || '';
@@ -169,7 +184,11 @@ export function setupAdmin(reloadPublic) {
       toast('দান নিশ্চিত ও হিসাবে যুক্ত হয়েছে!'); loadAllAdminData();
     },
     setStatus: async (col, id, status) => { await updateDoc(doc(db, col, id), { status }); toast('অবস্থা আপডেট হয়েছে'); loadAllAdminData(); },
-    delItem: async (col, id) => { if (!confirm('নিশ্চিত মুছবেন?')) return; await deleteDoc(doc(db, col, id)); toast('মুছে ফেলা হয়েছে'); loadAllAdminData(); }
+    delItem: async (col, id) => {
+      if (!confirm('নিশ্চিত মুছবেন?')) return;
+      await deleteDoc(doc(db, col, id)); toast('মুছে ফেলা হয়েছে'); loadAllAdminData();
+      if ((col === 'notices' || col === 'gallery') && reloadMedia) reloadMedia();
+    }
   });
 }
 
@@ -177,12 +196,12 @@ const val = id => document.getElementById(id).value.trim();
 
 async function loadAllAdminData() {
   try {
-    [st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.admins] = await Promise.all([
+    [st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.notices, st.gallery, st.admins] = await Promise.all([
       fetchCol('students'), fetchCol('teachers'), fetchCol('hostel'), fetchCol('donors'),
       fetchCol('accounts'), fetchCol('admissions'), fetchCol('fee_payments'), fetchCol('online_donations'),
-      fetchCol('correction_requests'), fetchCol('results'), fetchCol('messages'), isSuper ? fetchCol('admins') : Promise.resolve([])
+      fetchCol('correction_requests'), fetchCol('results'), fetchCol('messages'), fetchCol('notices'), fetchCol('gallery'), isSuper ? fetchCol('admins') : Promise.resolve([])
     ]);
-    renderOverview(); renderStudents(); renderTeachers(); renderAdmissions(); renderPayments();
+    renderOverview(); renderMedia(); renderStudents(); renderTeachers(); renderAdmissions(); renderPayments();
     renderCorrections(); renderAccounts(); renderHostelDonors(); renderResults(); renderMessages(); renderAdmins();
   } catch (e) { toast('ডাটা লোড ব্যর্থ!', true); }
 }
@@ -203,6 +222,20 @@ function renderOverview() {
   document.getElementById('stat-donors-count').innerText = fmt(st.donors.length) + ' জন';
   document.getElementById('stat-donors-sum').innerText = fmt(st.donors.reduce((s, d) => s + Number(d.amount || 0), 0));
   document.getElementById('stat-msg-count').innerText = fmt(st.messages.length);
+}
+
+function renderMedia() {
+  document.getElementById('not-list-body').innerHTML = st.notices.map(n => `
+    <div class="p-3 bg-slate-50 rounded-xl border flex justify-between items-start gap-2">
+      <div><b>${esc(n.title)}</b> <span class="text-slate-500">(${esc(n.date)})</span><p class="text-slate-600 mt-1">${esc(n.body)}</p></div>
+      <button onclick="app.delItem('notices','${n.id}')" class="text-red-600 font-semibold">মুছুন</button>
+    </div>`).join('') || `<p class="text-slate-400">কোনো বিজ্ঞপ্তি নেই</p>`;
+
+  document.getElementById('gal-list-body').innerHTML = st.gallery.map(g => `
+    <div class="border rounded-xl overflow-hidden bg-slate-50 flex flex-col">
+      <img src="${g.image}" class="w-full h-28 object-cover" />
+      <div class="p-2 flex justify-between items-center gap-1"><span class="truncate font-semibold">${esc(g.title)}</span><button onclick="app.delItem('gallery','${g.id}')" class="text-red-600">মুছুন</button></div>
+    </div>`).join('') || `<p class="text-slate-400 col-span-full">কোনো ছবি নেই</p>`;
 }
 
 function renderStudents() {
