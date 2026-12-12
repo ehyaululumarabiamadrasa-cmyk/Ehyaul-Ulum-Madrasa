@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>এহয়াউল উলুম আরবিয়া মাদ্রাসা | অফিসিয়াল পোর্টাল</title>
+  <title>এহয়াউল উলুম আরবিয়া মাদ্রাসা</title>
   <link rel="icon" type="image/jpeg" href="logo.jpg" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -13,136 +14,69 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-5 py-3 rounded-xl shadow-lg text-white text-sm font-medium"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-5 py-3 rounded-xl shadow-lg text-white text-sm font-semibold"></div>
 
+  <!-- হেডার ও ৩-লাইন মেনু বাটন -->
   <header class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-blue-900 text-white shadow-lg sticky top-0 z-40 no-print">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 cursor-pointer" onclick="app.switchView('public')">
-        <img src="logo.jpg" onerror="this.onerror=null; this.src='logo.png';" alt="লোগো" class="w-12 h-12 rounded-full bg-white p-0.5 object-contain shadow border border-amber-300" />
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="app.openPage('home')">
+        <img src="logo.jpg" onerror="this.onerror=null; this.src='Logo.jpg';" alt="লোগো" class="w-11 h-11 rounded-full bg-white p-0.5 object-contain border border-amber-300" />
         <div>
-          <h1 class="text-lg md:text-xl font-bold leading-tight">এহয়াউল উলুম আরবিয়া মাদ্রাসা</h1>
-          <p class="text-xs text-emerald-200">المدرسة العربية إحياء العلوم • বন্দর, চট্টগ্রাম</p>
+          <h1 class="text-base md:text-xl font-bold leading-tight">এহয়াউল উলুম আরবিয়া মাদ্রাসা</h1>
+          <p class="text-[11px] text-emerald-200">المدرسة العربية إحياء العلوم • বন্দর, চট্টগ্রাম</p>
         </div>
       </div>
-      <nav class="flex flex-wrap items-center gap-1.5 text-xs md:text-sm">
-        <a href="#home" onclick="app.switchView('public')" class="px-2.5 py-1.5 rounded-lg hover:bg-white/15">মূল পাতা</a>
-        <a href="#about" onclick="app.switchView('public')" class="px-2.5 py-1.5 rounded-lg hover:bg-white/15">পরিচিতি ও বিভাগ</a>
-        <a href="#committee" onclick="app.switchView('public')" class="px-2.5 py-1.5 rounded-lg hover:bg-white/15">কমিটি</a>
-        <a href="#admission" onclick="app.switchView('public')" class="px-2.5 py-1.5 rounded-lg hover:bg-white/15">অনলাইন ভর্তি</a>
-        <a href="#result" onclick="app.switchView('public')" class="px-2.5 py-1.5 rounded-lg hover:bg-white/15">ফলাফল</a>
-        <a href="#contact" onclick="app.switchView('public')" class="px-2.5 py-1.5 rounded-lg hover:bg-white/15">যোগাযোগ</a>
-        <button onclick="app.switchView('admin')" class="px-3 py-1.5 rounded-lg bg-amber-400 text-slate-900 font-bold hover:bg-amber-300 shadow">এডমিন ড্যাশবোর্ড</button>
-      </nav>
+      <button onclick="app.toggleDrawer(true)" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center gap-1.5" aria-label="মেনু">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span class="text-xs font-bold hidden sm:inline">মেনু</span>
+      </button>
     </div>
   </header>
 
-  <main id="public-view" class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-8">
-    <section id="home" class="bg-gradient-to-br from-emerald-900 via-emerald-800 to-blue-950 text-white rounded-3xl p-6 md:p-10 shadow-xl">
-      <div class="grid md:grid-cols-4 gap-6 items-center">
-        <div class="md:col-span-3 space-y-3">
-          <span class="inline-block bg-amber-400 text-slate-900 text-xs font-bold px-3 py-1 rounded-full">বিসমিল্লাহির রাহমানির রাহীম</span>
-          <h2 class="text-2xl md:text-4xl font-bold">এহয়াউল উলুম আরবিয়া মাদ্রাসায় স্বাগতম</h2>
-          <p class="text-emerald-100 text-sm md:text-base">কুরআন, হাদীস, ফিকহ ও আরবি সাহিত্যের পাশাপাশি যুগোপযোগী সাধারণ শিক্ষার সমন্বয়ে আদর্শ ও যোগ্য আলেমে দ্বীন গড়ার নির্ভরযোগ্য প্রতিষ্ঠান।</p>
-          <div class="flex flex-wrap gap-3 pt-2">
-            <a href="#admission" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-5 py-2.5 rounded-xl text-sm shadow">অনলাইনে ভর্তির আবেদন</a>
-            <a href="#result" class="bg-white/15 hover:bg-white/25 border border-white/30 px-5 py-2.5 rounded-xl text-sm font-semibold">পরীক্ষার ফলাফল দেখুন</a>
-          </div>
-        </div>
-        <div class="hidden md:flex justify-center">
-          <img src="logo.jpg" onerror="this.onerror=null; this.src='logo.png';" alt="লোগো" class="w-40 h-40 rounded-full bg-white p-2 shadow-2xl object-contain border-4 border-amber-400" />
-        </div>
-      </div>
-    </section>
+  <!-- সাইড-মেনু ড্রয়ার (৩-লাইনে ক্লিক করলে খুলবে) -->
+  <div id="drawer-backdrop" onclick="app.toggleDrawer(false)" class="fixed inset-0 bg-black/50 z-50 hidden no-print"></div>
+  <aside id="side-drawer" class="fixed top-0 right-0 h-full w-72 bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col no-print">
+    <div class="p-4 bg-emerald-900 text-white flex items-center justify-between">
+      <span class="font-bold text-base">মাদ্রাসা মেনু</span>
+      <button onclick="app.toggleDrawer(false)" class="px-2.5 py-1 rounded-lg bg-white/15 text-sm font-bold">✕</button>
+    </div>
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm font-medium">
+      <button onclick="app.openPage('home')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 flex items-center gap-2">🏠 মূল পাতা</button>
+      <button onclick="app.openPage('about')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 flex items-center gap-2">🕌 মাদ্রাসা সম্পর্কে</button>
+      <button onclick="app.openPage('donate')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 flex items-center gap-2">🤲 দান ও চাঁদা</button>
+      <button onclick="app.openPage('result')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 flex items-center gap-2">📊 ফলাফল</button>
+      <button onclick="app.openPage('fees')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 flex items-center gap-2">💳 মাসিক বেতন</button>
+      <button onclick="app.openPage('admission')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-emerald-800 font-bold bg-emerald-50/70 flex items-center gap-2">📝 অনলাইন ভর্তি</button>
+      <button onclick="app.openPage('correction')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 flex items-center gap-2">✏️ তথ্য সংশোধন আবেদন</button>
+      <button onclick="app.openPage('contact')" class="w-full text-left px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-slate-700 flex items-center gap-2">📞 যোগাযোগ</button>
 
-    <section id="about" class="grid md:grid-cols-2 gap-6">
-      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-2">
-        <h3 class="text-xl font-bold text-emerald-800 border-b pb-2">মাদ্রাসা সম্পর্কে</h3>
-        <p id="pub-about" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">এহয়াউল উলুম আরবিয়া মাদ্রাসা চট্টগ্রাম বন্দর এলাকায় অবস্থিত একটি ঐতিহ্যবাহী দ্বীনি শিক্ষা প্রতিষ্ঠান। এখানে বিশুদ্ধ আকীদা, আমল, আখলাক ও সুন্নতের আলোকে শিক্ষার্থীদের গড়ে তোলা হয়।</p>
+      <!-- শুধুমাত্র লগইন করা এডমিনদের মেনু -->
+      <div id="drawer-admin-links" class="hidden pt-3 mt-3 border-t border-slate-200 space-y-1">
+        <p class="px-3 text-[11px] font-bold text-amber-700 uppercase">প্রশাসনিক প্যানেল</p>
+        <button onclick="app.openAdminTab('overview')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">📋 ড্যাশবোর্ড</button>
+        <button onclick="app.openAdminTab('students')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🎓 শিক্ষার্থী ম্যানেজমেন্ট</button>
+        <button onclick="app.openAdminTab('teachers')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">👨‍🏫 শিক্ষক ম্যানেজমেন্ট</button>
+        <button onclick="app.openAdminTab('admissions')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">📥 ভর্তি আবেদন ও ফি</button>
+        <button onclick="app.openAdminTab('payments')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">✅ বেতন ও দান যাচাই</button>
+        <button onclick="app.openAdminTab('corrections')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🛠️ সংশোধন আবেদন</button>
+        <button onclick="app.openAdminTab('accounts')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">💰 হিসাব-নিকাশ</button>
+        <button onclick="app.openAdminTab('hostel')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🛏️ হোস্টেল ও দাতা</button>
+        <button onclick="app.openAdminTab('results')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🏆 ফলাফল প্রকাশ</button>
+        <button onclick="app.openAdminTab('messages')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">✉️ বার্তা</button>
+        <button id="nav-super-only" onclick="app.openAdminTab('admins')" class="hidden w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-blue-800 font-bold">🔑 সহকারী এডমিন</button>
+        <button onclick="app.openAdminTab('settings')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">⚙️ সেটিংস ও পেমেন্ট নম্বর</button>
+        <button onclick="app.adminLogout()" class="w-full text-left px-3.5 py-2 rounded-xl bg-red-50 text-red-700 font-bold mt-2">🚪 লগআউট</button>
       </div>
-      <div class="bg-white p-6 rounded-2xl shadow-sm border space-y-2">
-        <h3 class="text-xl font-bold text-emerald-800 border-b pb-2">মাদ্রাসার বিভাগসমূহ</h3>
-        <div id="pub-departments" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">• নূরানী ও মক্তব বিভাগ
-• নাযেরা ও হিফজুল কুরআন বিভাগ
-• কিতাব বিভাগ (ইবতেদায়ী থেকে উচ্চতর জামাত)
-• বাংলা, ইংরেজি ও গণিত সমন্বয় শাখা</div>
-      </div>
-    </section>
+    </nav>
+  </aside>
 
-    <section id="committee" class="bg-white p-6 rounded-2xl shadow-sm border space-y-2">
-      <h3 class="text-xl font-bold text-emerald-800 border-b pb-2">পরিচালনা কমিটি ও দায়িত্বশীলবৃন্দ</h3>
-      <div id="pub-committee" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">• সভাপতি: এডমিন সেটিংস থেকে নাম যুক্ত করুন
-• মুহতামিম: এডমিন সেটিংস থেকে নাম যুক্ত করুন
-• সেক্রেটারি: এডমিন সেটিংস থেকে নাম যুক্ত করুন</div>
-    </section>
+  <main id="public-pages-container" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6"></main>
+  <section id="admin-view" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 py-6"></section>
 
-    <section id="result" class="bg-white p-6 rounded-2xl shadow-sm border border-emerald-200 space-y-4">
-      <div class="border-b pb-2">
-        <h3 class="text-xl md:text-2xl font-bold text-emerald-800">অনলাইন পরীক্ষার ফলাফল অনুসন্ধান</h3>
-        <p class="text-xs md:text-sm text-slate-500">আপনার রোল নাম্বার এবং দাখিলা নাম্বার দিয়ে ফলাফল দেখুন।</p>
-      </div>
-      <div class="grid md:grid-cols-3 gap-3 no-print">
-        <input id="res-search-roll" type="text" placeholder="রোল নাম্বার লিখুন" class="border rounded-xl px-4 py-2.5 text-sm" />
-        <input id="res-search-dakhila" type="text" placeholder="দাখিলা নাম্বার লিখুন" class="border rounded-xl px-4 py-2.5 text-sm" />
-        <button onclick="app.searchResult()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-5 py-2.5 text-sm">ফলাফল খুঁজুন</button>
-      </div>
-      <div id="result-output"></div>
-    </section>
-
-    <section id="admission" class="grid md:grid-cols-2 gap-6 bg-white p-6 rounded-2xl shadow-sm border">
-      <div class="space-y-2">
-        <h3 class="text-xl font-bold text-emerald-800 border-b pb-2">ভর্তি সংক্রান্ত তথ্য</h3>
-        <div id="pub-admission-info" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">• ভর্তির সময় জন্ম নিবন্ধন সনদ ও ২ কপি পাসপোর্ট সাইজ ছবি আনতে হবে।
-• আবাসিক (হোস্টেল) ও অনাবাসিক—উভয় ব্যবস্থায় ভর্তি নেওয়া হয়।
-• এতিম ও অসচ্ছল মেধাবী ছাত্রদের জন্য লিল্লাহ বোর্ডিংয়ের ব্যবস্থা রয়েছে।</div>
-      </div>
-      <div>
-        <h3 class="text-xl font-bold text-blue-900 mb-3">অনলাইনে ভর্তির আবেদন ফর্ম</h3>
-        <form id="admission-form" class="space-y-2.5">
-          <input id="adm-name" required type="text" placeholder="শিক্ষার্থীর পূর্ণ নাম *" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="adm-father" required type="text" placeholder="পিতার নাম *" class="border rounded-xl px-3 py-2 text-sm" />
-            <input id="adm-mother" type="text" placeholder="মাতার নাম" class="border rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <select id="adm-dept" class="border rounded-xl px-3 py-2 text-sm bg-white"><option>নূরানী বিভাগ</option><option>নাযেরা বিভাগ</option><option>হিফজ বিভাগ</option><option>কিতাব বিভাগ</option></select>
-            <select id="adm-type" class="border rounded-xl px-3 py-2 text-sm bg-white"><option>আবাসিক (হোস্টেল)</option><option>অনাবাসিক</option><option>লিল্লাহ বোর্ডিং</option></select>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="adm-phone" required type="tel" placeholder="অভিভাবকের মোবাইল *" class="border rounded-xl px-3 py-2 text-sm" />
-            <input id="adm-prev" type="text" placeholder="পূর্ববর্তী শ্রেণি" class="border rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <input id="adm-address" required type="text" placeholder="বর্তমান ঠিকানা *" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-sm">আবেদন জমা দিন</button>
-        </form>
-        <p id="adm-feedback" class="text-sm mt-2 font-semibold"></p>
-      </div>
-    </section>
-
-    <section id="contact" class="grid md:grid-cols-2 gap-6 bg-gradient-to-r from-emerald-900 to-blue-950 text-white p-6 rounded-3xl shadow-lg no-print">
-      <div class="space-y-3">
-        <h3 class="text-xl font-bold text-amber-300">যোগাযোগ ও সোশ্যাল মিডিয়া</h3>
-        <div class="space-y-1.5 text-sm text-emerald-100">
-          <p><strong>ঠিকানা:</strong> <span id="pub-address">বন্দর, চট্টগ্রাম, বাংলাদেশ</span></p>
-          <p><strong>মোবাইল:</strong> <span id="pub-phone">এডমিন সেটিংস থেকে যোগ করুন</span></p>
-          <p><strong>ইমেইল:</strong> <span id="pub-email">info@ehyaululum.edu.bd</span></p>
-        </div>
-        <div class="flex flex-wrap gap-3 pt-2">
-          <a id="pub-fb" href="https://facebook.com" target="_blank" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-xl text-sm font-bold">সরাসরি ফেসবুক পেজ</a>
-          <a id="pub-wa" href="https://wa.me/8801700000000" target="_blank" class="bg-green-500 hover:bg-green-400 text-slate-900 px-4 py-2 rounded-xl text-sm font-bold">সরাসরি হোয়াটসঅ্যাপ</a>
-        </div>
-      </div>
-      <form id="contact-form" class="space-y-2.5 bg-white/10 p-4 rounded-2xl border border-white/15">
-        <h4 class="font-bold">মাদ্রাসা কর্তৃপক্ষকে বার্তা পাঠান</h4>
-        <input id="msg-name" required type="text" placeholder="আপনার নাম *" class="w-full rounded-xl px-3 py-2 text-sm text-slate-900" />
-        <input id="msg-phone" required type="tel" placeholder="মোবাইল নাম্বার *" class="w-full rounded-xl px-3 py-2 text-sm text-slate-900" />
-        <textarea id="msg-text" required rows="2" placeholder="আপনার বার্তা লিখুন... *" class="w-full rounded-xl px-3 py-2 text-sm text-slate-900"></textarea>
-        <button type="submit" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold px-5 py-2 rounded-xl text-sm">বার্তা প্রেরণ করুন</button>
-      </form>
-    </section>
-  </main>
-
-  <section id="admin-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-5"></section>
-  <footer class="bg-slate-900 text-slate-400 text-center py-4 text-xs mt-auto no-print">© ২০২৬ এহয়াউল উলুম আরবিয়া মাদ্রাসা | বন্দর, চট্টগ্রাম</footer>
+  <footer class="bg-slate-900 text-slate-400 text-center py-4 text-xs mt-auto no-print">
+    © ২০২৬ এহয়াউল উলুম আরবিয়া মাদ্রাসা | বন্দর, চট্টগ্রাম
+    <button onclick="app.openAdminLogin()" class="ml-3 text-slate-500 hover:text-slate-300 underline">প্রশাসনিক লগইন</button>
+  </footer>
   <script type="module" src="app.js"></script>
 </body>
-          </html>
+</html>
