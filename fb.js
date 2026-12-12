@@ -45,14 +45,13 @@ export async function createSecondaryAuthUser(email, password) {
   }
 }
 
-export function compressPhoto(file) {
+export function compressPhoto(file, maxW = 240) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = e => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        const maxW = 240;
         const scale = Math.min(1, maxW / img.width);
         canvas.width = img.width * scale;
         canvas.height = img.height * scale;
