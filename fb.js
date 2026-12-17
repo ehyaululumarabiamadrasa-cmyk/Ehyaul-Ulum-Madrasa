@@ -64,4 +64,4 @@ export function compressPhoto(file, maxW = 240) {
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
-}
+                     }
