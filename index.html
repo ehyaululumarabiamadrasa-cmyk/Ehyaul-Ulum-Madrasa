@@ -51,19 +51,21 @@
 
       <div id="drawer-admin-links" class="hidden pt-3 mt-3 border-t border-slate-200 space-y-1">
         <p class="px-3 text-[11px] font-bold text-amber-700 uppercase">প্রশাসনিক প্যানেল</p>
-        <button onclick="app.openAdminTab('overview')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">📋 ড্যাশবোর্ড</button>
-        <button onclick="app.openAdminTab('media')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">📢 বিজ্ঞপ্তি ও গ্যালারি</button>
-        <button onclick="app.openAdminTab('students')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🎓 শিক্ষার্থী ম্যানেজমেন্ট</button>
-        <button onclick="app.openAdminTab('teachers')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">👨‍🏫 শিক্ষক ম্যানেজমেন্ট</button>
-        <button onclick="app.openAdminTab('admissions')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">📥 ভর্তি আবেদন ও ফি</button>
-        <button onclick="app.openAdminTab('payments')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">✅ বেতন ও দান যাচাই</button>
-        <button onclick="app.openAdminTab('corrections')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🛠️ সংশোধন আবেদন</button>
-        <button onclick="app.openAdminTab('accounts')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">💰 হিসাব-নিকাশ</button>
-        <button onclick="app.openAdminTab('hostel')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🛏️ হোস্টেল ও দাতা</button>
-        <button onclick="app.openAdminTab('results')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🏆 ফলাফল প্রকাশ</button>
-        <button onclick="app.openAdminTab('messages')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">✉️ বার্তা</button>
-        <button id="nav-super-only" onclick="app.openAdminTab('admins')" class="hidden w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-blue-800 font-bold">🔑 সহকারী এডমিন</button>
-        <button onclick="app.openAdminTab('settings')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">⚙️ সেটিংস ও পেমেন্ট নম্বর</button>
+        <button data-perm="overview" onclick="app.openAdminTab('overview')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">📋 ড্যাশবোর্ড</button>
+        <button data-perm="attendance" onclick="app.openAdminTab('attendance')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🙋 শিক্ষার্থীদের হাজিরা</button>
+        <button data-perm="students" onclick="app.openAdminTab('students')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🎓 শিক্ষার্থী ম্যানেজমেন্ট</button>
+        <button data-perm="teachers" onclick="app.openAdminTab('teachers')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">👨‍🏫 শিক্ষক ম্যানেজমেন্ট</button>
+        <button data-perm="results" onclick="app.openAdminTab('results')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🏆 ফলাফল তৈরি ও প্রকাশ</button>
+        <button data-perm="media" onclick="app.openAdminTab('media')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">📢 বিজ্ঞপ্তি ও গ্যালারি</button>
+        <button data-perm="admissions" onclick="app.openAdminTab('admissions')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">📥 ভর্তি আবেদন ও ফি</button>
+        <button data-perm="payments" onclick="app.openAdminTab('payments')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">✅ বেতন ও দান যাচাই</button>
+        <button data-perm="corrections" onclick="app.openAdminTab('corrections')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🛠️ সংশোধন আবেদন</button>
+        <button data-perm="accounts" onclick="app.openAdminTab('accounts')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">💰 হিসাব-নিকাশ</button>
+        <button data-perm="hostel" onclick="app.openAdminTab('hostel')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">🛏️ হোস্টেল ও দাতা</button>
+        <button data-perm="messages" onclick="app.openAdminTab('messages')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">✉️ বার্তা</button>
+        <button id="nav-leave-btn" onclick="app.openAdminTab('leave')" class="w-full text-left px-3.5 py-2 rounded-xl hover:bg-purple-50 text-purple-800 font-semibold">⏸️ আমার ছুটি ও অ্যাক্টিভিটি</button>
+        <button id="nav-super-only" onclick="app.openAdminTab('admins')" class="hidden w-full text-left px-3.5 py-2 rounded-xl hover:bg-blue-50 text-blue-800 font-bold">🔑 সহকারী এডমিন ও অনুমতি</button>
+        <button data-perm="settings" onclick="app.openAdminTab('settings')" class="adm-nav w-full text-left px-3.5 py-2 rounded-xl hover:bg-amber-50 text-slate-800">⚙️ সেটিংস ও পেমেন্ট নম্বর</button>
         <button onclick="app.adminLogout()" class="w-full text-left px-3.5 py-2 rounded-xl bg-red-50 text-red-700 font-bold mt-2">🚪 লগআউট</button>
       </div>
     </nav>
@@ -77,6 +79,6 @@
     <button onclick="app.openAdminLogin()" class="ml-3 text-slate-500 hover:text-slate-300 underline">প্রশাসনিক লগইন</button>
   </footer>
   <script type="module" src="app.js"></script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
 </body>
-</html>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
+  </html>
