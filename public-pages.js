@@ -1,5 +1,4 @@
 export const publicPagesHTML = `
-  <!-- মূল পাতা -->
   <div id="page-home" class="pub-page space-y-8">
     <div class="bg-gradient-to-br from-emerald-900 via-emerald-800 to-blue-950 text-white rounded-3xl p-6 md:p-12 shadow-xl">
       <div class="grid md:grid-cols-4 gap-6 items-center">
@@ -19,29 +18,22 @@ export const publicPagesHTML = `
       </div>
     </div>
 
-    <!-- মাদ্রাসার বিজ্ঞপ্তি / নোটিশ বোর্ড -->
     <div class="bg-white p-6 rounded-2xl border border-emerald-200 shadow-sm space-y-4">
       <div class="flex items-center justify-between border-b pb-2">
-        <h3 class="text-xl font-bold text-emerald-800 flex items-center gap-2">📢 মাদ্রাসার জরুরি বিজ্ঞপ্তি (নোটিশ বোর্ড)</h3>
+        <h3 class="text-xl font-bold text-emerald-800">📢 মাদ্রাসার জরুরি বিজ্ঞপ্তি (নোটিশ বোর্ড)</h3>
         <span class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-semibold">সর্বশেষ ঘোষণা</span>
       </div>
-      <div id="home-notices" class="space-y-3 text-sm">
-        <p class="text-slate-500">বিজ্ঞপ্তি লোড হচ্ছে...</p>
-      </div>
+      <div id="home-notices" class="space-y-3 text-sm"><p class="text-slate-500">বিজ্ঞপ্তি লোড হচ্ছে...</p></div>
     </div>
 
-    <!-- মাদ্রাসার ফটো গ্যালারি -->
     <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
       <div class="border-b pb-2">
         <h3 class="text-xl font-bold text-emerald-800">📸 মাদ্রাসার ফটো গ্যালারি</h3>
         <p class="text-xs text-slate-500">মাদ্রাসা ভবন, শিক্ষা কার্যক্রম ও বিভিন্ন অনুষ্ঠানের স্থিরচিত্র (বড় করে দেখতে ছবির ওপর ক্লিক করুন)</p>
       </div>
-      <div id="home-gallery" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-        <p class="text-slate-500 text-sm col-span-full">ছবি লোড হচ্ছে...</p>
-      </div>
+      <div id="home-gallery" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"><p class="text-slate-500 text-sm col-span-full">ছবি লোড হচ্ছে...</p></div>
     </div>
 
-    <!-- দ্রুত সেবা কার্ড -->
     <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center text-sm font-bold">
       <button onclick="app.openPage('about')" class="bg-white p-4 rounded-2xl border shadow-sm hover:border-emerald-500">🕌 মাদ্রাসা সম্পর্কে</button>
       <button onclick="app.openPage('correction')" class="bg-white p-4 rounded-2xl border shadow-sm hover:border-emerald-500">✏️ তথ্য সংশোধন</button>
@@ -50,7 +42,6 @@ export const publicPagesHTML = `
     </div>
   </div>
 
-  <!-- ছবি বড় করে দেখার পপ-আপ -->
   <div id="gallery-modal" onclick="this.classList.add('hidden')" class="fixed inset-0 bg-black/80 z-50 hidden flex items-center justify-center p-4">
     <div class="max-w-3xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <img id="gal-modal-img" class="w-full max-h-[75vh] object-contain bg-black" />
@@ -61,7 +52,6 @@ export const publicPagesHTML = `
     </div>
   </div>
 
-  <!-- মাদ্রাসা সম্পর্কে -->
   <div id="page-about" class="pub-page hidden space-y-5">
     <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-2">
       <h2 class="text-2xl font-bold text-emerald-800 border-b pb-2">মাদ্রাসা সম্পর্কে</h2>
@@ -70,10 +60,7 @@ export const publicPagesHTML = `
     <div class="grid md:grid-cols-2 gap-5">
       <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-2">
         <h3 class="text-lg font-bold text-emerald-800 border-b pb-2">বিভাগসমূহ</h3>
-        <div id="pub-departments" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">• নূরানী ও মক্তব বিভাগ
-• নাযেরা ও হিফজুল কুরআন বিভাগ
-• কিতাব বিভাগ
-• বাংলা, ইংরেজি ও গণিত সমন্বয় শাখা</div>
+        <div id="pub-departments" class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">• কিতাব বিভাগ • নূরানী বিভাগ • নাযেরা বিভাগ • হিফজ বিভাগ</div>
       </div>
       <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-2">
         <h3 class="text-lg font-bold text-emerald-800 border-b pb-2">পরিচালনা কমিটি</h3>
@@ -82,7 +69,6 @@ export const publicPagesHTML = `
     </div>
   </div>
 
-  <!-- দান ও চাঁদা -->
   <div id="page-donate" class="pub-page hidden bg-white p-6 rounded-2xl border shadow-sm space-y-5">
     <h2 class="text-2xl font-bold text-emerald-800 border-b pb-2">মাদ্রাসায় দান ও মাসিক চাঁদা প্রদান</h2>
     <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-2xl space-y-2 text-sm">
@@ -107,15 +93,44 @@ export const publicPagesHTML = `
     <div id="donate-receipt"></div>
   </div>
 
-  <!-- ফলাফল -->
-  <div id="page-result" class="pub-page hidden bg-white p-6 rounded-2xl border shadow-sm space-y-4">
-    <h2 class="text-2xl font-bold text-emerald-800 border-b pb-2">অনলাইন পরীক্ষার ফলাফল অনুসন্ধান</h2>
-    <div class="grid md:grid-cols-3 gap-3 no-print">
-      <input id="res-search-roll" type="text" placeholder="রোল নাম্বার লিখুন" class="border rounded-xl px-4 py-2.5 text-sm" />
-      <input id="res-search-dakhila" type="text" placeholder="দাখিলা নাম্বার লিখুন" class="border rounded-xl px-4 py-2.5 text-sm" />
-      <button onclick="app.searchResult()" class="bg-emerald-700 text-white font-bold rounded-xl px-5 py-2.5 text-sm">ফলাফল খুঁজুন</button>
+  <!-- ফলাফল (ব্যক্তিগত ও মাদ্রাসা ভিত্তিক) -->
+  <div id="page-result" class="pub-page hidden bg-white p-6 rounded-2xl border shadow-sm space-y-5">
+    <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3 no-print">
+      <h2 class="text-2xl font-bold text-emerald-800">অনলাইন পরীক্ষার ফলাফল পোর্টাল</h2>
+      <div class="flex gap-2">
+        <button id="btn-res-ind" onclick="app.switchResultMode('individual')" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white">ব্যক্তিগত ফলাফল</button>
+        <button id="btn-res-mad" onclick="app.switchResultMode('madrasa')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">মাদ্রাসা ভিত্তিক ফলাফল</button>
+      </div>
     </div>
-    <div id="result-output"></div>
+
+    <!-- ব্যক্তিগত ফলাফল সার্চ -->
+    <div id="res-mode-individual" class="space-y-4">
+      <div class="grid md:grid-cols-5 gap-2.5 no-print">
+        <input id="res-s-year" type="text" value="২০২৬" placeholder="পরীক্ষার সাল (যেমন: ২০২৬)" class="border rounded-xl px-3 py-2.5 text-sm" />
+        <select id="res-s-type" class="border rounded-xl px-3 py-2.5 text-sm bg-white">
+          <option value="">সকল পরীক্ষার ধরন</option>
+          <option>১ম সাময়িক পরীক্ষা</option><option>২য় সাময়িক পরীক্ষা</option><option>বার্ষিক পরীক্ষা</option><option>নির্বাচনী পরীক্ষা</option>
+        </select>
+        <input id="res-s-class" type="text" placeholder="জামাতের নাম (যেমন: মীযান)" class="border rounded-xl px-3 py-2.5 text-sm" />
+        <input id="res-s-form" type="text" placeholder="ফরম নং / রোল *" class="border rounded-xl px-3 py-2.5 text-sm" />
+        <button onclick="app.searchResult()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-4 py-2.5 text-sm">ফলাফল দেখুন</button>
+      </div>
+      <div id="result-output"></div>
+    </div>
+
+    <!-- মাদ্রাসা ভিত্তিক ফলাফল -->
+    <div id="res-mode-madrasa" class="hidden space-y-4">
+      <div class="grid md:grid-cols-4 gap-2.5 no-print">
+        <input id="res-m-year" type="text" value="২০২৬" placeholder="পরীক্ষার সাল *" class="border rounded-xl px-3 py-2.5 text-sm" />
+        <select id="res-m-type" class="border rounded-xl px-3 py-2.5 text-sm bg-white">
+          <option value="">সকল পরীক্ষা</option>
+          <option>১ম সাময়িক পরীক্ষা</option><option>২য় সাময়িক পরীক্ষা</option><option>বার্ষিক পরীক্ষা</option><option>নির্বাচনী পরীক্ষা</option>
+        </select>
+        <input id="res-m-class" type="text" placeholder="জামাতের নাম (খালি রাখলে সব)" class="border rounded-xl px-3 py-2.5 text-sm" />
+        <button onclick="app.searchMadrasaResult()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl px-4 py-2.5 text-sm">তালিকা দেখুন</button>
+      </div>
+      <div id="madrasa-result-output"></div>
+    </div>
   </div>
 
   <!-- মাসিক বেতন -->
@@ -131,7 +146,7 @@ export const publicPagesHTML = `
     </div>
     <form id="fee-form" class="grid md:grid-cols-2 gap-3 text-sm">
       <input id="fee-name" required type="text" placeholder="শিক্ষার্থীর নাম *" class="border rounded-xl px-3.5 py-2.5" />
-      <input id="fee-dakhila" required type="text" placeholder="দাখিলা নাম্বার *" class="border rounded-xl px-3.5 py-2.5" />
+      <input id="fee-dakhila" required type="text" placeholder="ফরম / দাখিলা নাম্বার *" class="border rounded-xl px-3.5 py-2.5" />
       <input id="fee-roll" required type="text" placeholder="রোল নাম্বার *" class="border rounded-xl px-3.5 py-2.5" />
       <input id="fee-class" required type="text" placeholder="বিভাগ / জামাত *" class="border rounded-xl px-3.5 py-2.5" />
       <input id="fee-month" required type="text" placeholder="মাসের নাম ও সাল (যেমন: ডিসেম্বর ২০২৬) *" class="border rounded-xl px-3.5 py-2.5" />
@@ -146,7 +161,7 @@ export const publicPagesHTML = `
       <h3 class="font-bold text-slate-800">বেতন জমার অবস্থা যাচাই করুন</h3>
       <div class="grid md:grid-cols-3 gap-2">
         <input id="fee-chk-roll" type="text" placeholder="রোল নাম্বার" class="border rounded-xl px-3 py-2 text-sm" />
-        <input id="fee-chk-dakhila" type="text" placeholder="দাখিলা নাম্বার" class="border rounded-xl px-3 py-2 text-sm" />
+        <input id="fee-chk-dakhila" type="text" placeholder="ফরম / দাখিলা নাম্বার" class="border rounded-xl px-3 py-2 text-sm" />
         <button onclick="app.checkFeeStatus()" class="bg-slate-800 text-white rounded-xl px-4 py-2 text-sm font-bold">যাচাই করুন</button>
       </div>
       <div id="fee-status-out" class="text-sm"></div>
@@ -155,16 +170,15 @@ export const publicPagesHTML = `
 
   <div id="page-admission" class="pub-page hidden"></div>
 
-  <!-- তথ্য সংশোধন আবেদন -->
   <div id="page-correction" class="pub-page hidden bg-white p-6 rounded-2xl border shadow-sm space-y-4">
     <h2 class="text-2xl font-bold text-emerald-800 border-b pb-2">শিক্ষার্থীর ভুল তথ্য সংশোধনের আবেদন</h2>
     <p class="text-xs md:text-sm text-slate-600">নামের বানান, পিতা-মাতার নাম, জন্ম তারিখ বা অন্য কোনো তথ্য ভুল থাকলে নিচের ফর্মটি পূরণ করে আবেদন করুন।</p>
     <form id="correction-form" class="grid md:grid-cols-2 gap-3 text-sm">
       <input id="cor-name" required type="text" placeholder="শিক্ষার্থীর বর্তমান নাম *" class="border rounded-xl px-3.5 py-2.5" />
-      <input id="cor-dakhila" required type="text" placeholder="দাখিলা নাম্বার *" class="border rounded-xl px-3.5 py-2.5" />
+      <input id="cor-dakhila" required type="text" placeholder="ফরম / দাখিলা নাম্বার *" class="border rounded-xl px-3.5 py-2.5" />
       <input id="cor-roll" required type="text" placeholder="রোল নাম্বার *" class="border rounded-xl px-3.5 py-2.5" />
       <select id="cor-field" class="border rounded-xl px-3.5 py-2.5 bg-white">
-        <option>শিক্ষার্থীর নাম</option><option>পিতার নাম</option><option>মাতার নাম</option><option>জন্ম তারিখ / বয়স</option><option>ঠিকানা</option><option>অভিভাবকের মোবাইল</option><option>বিভাগ / শ্রেণি</option><option>অন্যান্য তথ্য</option>
+        <option>শিক্ষার্থীর নাম</option><option>পিতার নাম</option><option>মাতার নাম</option><option>জন্ম নিবন্ধন / এনআইডি</option><option>ঠিকানা</option><option>অভিভাবকের মোবাইল</option><option>বিভাগ / শ্রেণি</option><option>অন্যান্য তথ্য</option>
       </select>
       <input id="cor-wrong" required type="text" placeholder="বর্তমানে ভুল যা লেখা আছে *" class="border rounded-xl px-3.5 py-2.5" />
       <input id="cor-correct" required type="text" placeholder="সঠিক তথ্য যা হবে *" class="border rounded-xl px-3.5 py-2.5" />
@@ -174,7 +188,6 @@ export const publicPagesHTML = `
     </form>
   </div>
 
-  <!-- যোগাযোগ -->
   <div id="page-contact" class="pub-page hidden grid md:grid-cols-2 gap-6 bg-gradient-to-r from-emerald-900 to-blue-950 text-white p-6 md:p-8 rounded-3xl shadow-lg">
     <div class="space-y-3">
       <h2 class="text-2xl font-bold text-amber-300">যোগাযোগ ও সোশ্যাল মিডিয়া</h2>
