@@ -79,6 +79,17 @@
     <button onclick="app.openAdminLogin()" class="ml-3 text-slate-500 hover:text-slate-300 underline">প্রশাসনিক লগইন</button>
   </footer>
   <script type="module" src="app.js"></script>
-  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
+  <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script> <script>
+    (async () => {
+      const files = ['fb.js','bd-geo-1.js','bd-geo-2.js','bd-geo.js','pub-forms.js','public-pages.js','pub-res.js','admission-ui.js','adm-ui-1.js','adm-ui-2.js','adm-ui-3.js','admin-ui.js','adm-stu.js','adm-ops.js','admin.js','app.js'];
+      for (const f of files) {
+        try { await import('./' + f); }
+        catch (e) {
+          document.getElementById('public-pages-container').innerHTML = '<div style="background:#fee2e2;color:#991b1b;padding:16px;border-radius:12px;font-size:14px;"><b>সমস্যা পাওয়া গেছে ফাইল: ' + f + '</b><br>' + e.message + '</div>';
+          break;
+        }
+      }
+    })();
+  </script>
 </body>
   </html>
