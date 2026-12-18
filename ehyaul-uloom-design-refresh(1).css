@@ -1,0 +1,179 @@
+
+/* Ehyaul Ulum Arabia Madrasa — visual refresh
+   Add this file after Tailwind CSS in index.html.
+   This stylesheet only changes presentation; it does not alter app logic. */
+
+:root {
+  --madrasa-green: #064e3b;
+  --madrasa-green-2: #047857;
+  --madrasa-gold: #c9a45c;
+  --madrasa-cream: #fbfaf5;
+  --madrasa-ink: #18332b;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(circle at 8% 8%, rgba(201,164,92,.09), transparent 24rem),
+    linear-gradient(180deg, #fbfaf5 0%, #f4f7f4 55%, #fbfaf5 100%) !important;
+  color: var(--madrasa-ink);
+}
+header {
+  background: linear-gradient(105deg, #063d30 0%, #075b43 58%, #123d35 100%) !important;
+  border-bottom: 1px solid rgba(201,164,92,.55);
+  box-shadow: 0 8px 28px rgba(6, 48, 37, .18) !important;
+  backdrop-filter: blur(12px);
+}
+header img {
+  border: 2px solid var(--madrasa-gold) !important;
+  box-shadow: 0 4px 18px rgba(0,0,0,.16);
+}
+header h1 { letter-spacing: -.02em; }
+#side-drawer {
+  border-left: 3px solid var(--madrasa-gold);
+}
+#side-drawer nav button {
+  transition: background .18s ease, transform .18s ease, color .18s ease;
+}
+#side-drawer nav button:hover {
+  transform: translateX(-3px);
+  background: #edf7f1;
+  color: var(--madrasa-green);
+}
+#public-pages-container { padding-top: 1.5rem; padding-bottom: 2.5rem; }
+#page-home { gap: 1.5rem !important; }
+
+/* Main welcome banner */
+#page-home > div:first-child {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgba(226,196,126,.62);
+  border-radius: 1.8rem !important;
+  background:
+    radial-gradient(circle at 88% 20%, rgba(219,185,111,.24), transparent 17rem),
+    linear-gradient(125deg, #063d30 0%, #075b43 54%, #102f2b 100%) !important;
+  box-shadow: 0 22px 48px rgba(6, 55, 42, .19) !important;
+}
+#page-home > div:first-child::before,
+#page-home > div:first-child::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgba(232,204,145,.22);
+  border-radius: 50%;
+  pointer-events: none;
+}
+#page-home > div:first-child::before {
+  width: 20rem; height: 20rem; right: -7rem; top: -9rem;
+}
+#page-home > div:first-child::after {
+  width: 14rem; height: 14rem; right: -4rem; top: -6rem;
+}
+#page-home > div:first-child h2 {
+  line-height: 1.35;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+#page-home > div:first-child p { line-height: 1.9; }
+#page-home > div:first-child img {
+  border: 4px solid var(--madrasa-gold) !important;
+  box-shadow: 0 14px 35px rgba(0,0,0,.25) !important;
+}
+#page-home > div:first-child span {
+  background: linear-gradient(90deg, #e7c77e, #f4e3b6) !important;
+  color: #24372d !important;
+  letter-spacing: .02em;
+}
+
+/* Content panels: notice board and photo gallery */
+#page-home > div:nth-child(2),
+#page-home > div:nth-child(3) {
+  border: 1px solid #e5e9e1 !important;
+  border-radius: 1.35rem !important;
+  background: rgba(255,255,255,.94) !important;
+  box-shadow: 0 10px 30px rgba(27, 57, 43, .055) !important;
+  padding: clamp(1rem, 3vw, 1.6rem) !important;
+}
+#page-home h3 {
+  color: var(--madrasa-green) !important;
+  letter-spacing: -.015em;
+}
+#page-home > div:nth-child(2) .border-b,
+#page-home > div:nth-child(3) .border-b {
+  border-color: #e8e3d5 !important;
+  padding-bottom: .8rem;
+}
+#home-notices > *,
+#home-gallery > * {
+  border-radius: 1rem;
+}
+#home-gallery img {
+  border-radius: 1rem !important;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+#home-gallery img:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(0,0,0,.13);
+}
+
+/* Quick links */
+#page-home > div:nth-child(4) button {
+  min-height: 4.2rem;
+  border: 1px solid #e2e9df !important;
+  border-radius: 1rem !important;
+  background: #fff !important;
+  color: var(--madrasa-green) !important;
+  box-shadow: 0 5px 16px rgba(27,57,43,.045) !important;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+#page-home > div:nth-child(4) button:hover {
+  transform: translateY(-3px);
+  border-color: var(--madrasa-gold) !important;
+  box-shadow: 0 12px 22px rgba(27,57,43,.10) !important;
+}
+#page-home > div:nth-child(4) button:last-child {
+  background: #edf6ef !important;
+  border-color: #cfe1d2 !important;
+}
+
+/* Other public pages */
+.pub-page:not(#page-home) {
+  color: var(--madrasa-ink);
+}
+.pub-page:not(#page-home) > div,
+.pub-page:not(#page-home).bg-white {
+  border-color: #e4e9e1 !important;
+  border-radius: 1.25rem !important;
+  box-shadow: 0 8px 26px rgba(27,57,43,.055) !important;
+}
+.pub-page h2, .pub-page h3 {
+  color: var(--madrasa-green) !important;
+}
+.pub-page input, .pub-page select, .pub-page textarea {
+  border-color: #d8e1d8 !important;
+  border-radius: .8rem !important;
+}
+.pub-page input:focus, .pub-page select:focus, .pub-page textarea:focus {
+  outline: 2px solid rgba(4,120,87,.18);
+  border-color: var(--madrasa-green-2) !important;
+}
+.pub-page button[type="submit"] {
+  border-radius: .85rem !important;
+  box-shadow: 0 5px 14px rgba(6,78,59,.12);
+}
+footer {
+  background: #092f27 !important;
+  border-top: 2px solid rgba(201,164,92,.65);
+  color: #d4e2da !important;
+}
+@media (max-width: 640px) {
+  #public-pages-container { padding-left: .85rem; padding-right: .85rem; }
+  #page-home > div:first-child { border-radius: 1.35rem !important; }
+  #page-home > div:first-child h2 { font-size: 1.65rem; }
+  #page-home > div:nth-child(4) { gap: .6rem !important; }
+  #page-home > div:nth-child(4) button { padding: .85rem .55rem !important; font-size: .78rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
