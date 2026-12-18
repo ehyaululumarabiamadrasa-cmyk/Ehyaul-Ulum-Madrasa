@@ -25,7 +25,7 @@ export const adminHTML = `
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="app.loadAllAdminData()" class="bg-slate-100 px-3 py-1.5 rounded-lg text-xs font-semibold">রিফ্রেশ</button>
-        <button onclick="app.openAdminTab('leave')" class="bg-purple-50 text-purple-800 px-3 py-1.5 rounded-lg text-xs font-semibold">ছুটি / অ্যাক্টিভিটি</button>
+        <button onclick="app.openAdminTab('leave')" class="bg-purple-50 text-purple-800 px-3 py-1.5 rounded-lg text-xs font-semibold">হাজিরা ও ছুটি</button>
         <button onclick="app.openPage('home')" class="bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-lg text-xs font-semibold">মূল পাতা</button>
         <button onclick="app.adminLogout()" class="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold">লগআউট</button>
       </div>
@@ -57,7 +57,21 @@ export const adminHTML = `
     ${adminTabsHTML}
 
     <div id="tab-media" class="admin-tab hidden space-y-5">
-      <div class="bg-white p-4 rounded-2xl border space-y-3"><h3 class="font-bold text-emerald-800">📢 নতুন বিজ্ঞপ্তি প্রকাশ</h3><form id="notice-form" class="grid md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border text-xs"><input id="not-date" required type="date" class="border rounded-lg px-2.5 py-2 bg-white" /><input id="not-title" required type="text" placeholder="শিরোনাম *" class="border rounded-lg px-2.5 py-2 md:col-span-2" /><button type="submit" class="bg-emerald-700 text-white px-3 py-2 rounded-lg font-bold">প্রকাশ করুন</button><textarea id="not-body" required rows="2" placeholder="বিস্তারিত... *" class="border rounded-lg px-2.5 py-2 md:col-span-4"></textarea></form><div id="not-list-body" class="space-y-2 text-xs"></div></div>
+      <div class="bg-white p-4 rounded-2xl border space-y-3">
+        <h3 class="font-bold text-emerald-800">📢 নতুন বিজ্ঞপ্তি প্রকাশ (PDF সহ একাধিক বিজ্ঞপ্তি)</h3>
+        <form id="notice-form" class="grid md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border text-xs">
+          <input id="not-date" required type="date" class="border rounded-lg px-2.5 py-2 bg-white" />
+          <input id="not-title" required type="text" placeholder="বিজ্ঞপ্তির শিরোনাম *" class="border rounded-lg px-2.5 py-2 md:col-span-2 bg-white" />
+          <button type="submit" class="bg-emerald-700 text-white px-3 py-2 rounded-lg font-bold">প্রকাশ করুন</button>
+          <textarea id="not-body" required rows="2" placeholder="বিজ্ঞপ্তির বিস্তারিত... *" class="border rounded-lg px-2.5 py-2 md:col-span-4 bg-white"></textarea>
+          <div class="md:col-span-2 flex items-center gap-2 bg-white border rounded-lg px-2 py-1.5">
+            <span class="text-slate-600 whitespace-nowrap font-semibold">PDF ফাইল (৭০০ কেবির কম):</span>
+            <input id="not-pdf" type="file" accept="application/pdf" class="text-xs w-full" />
+          </div>
+          <input id="not-pdf-url" type="url" placeholder="অথবা বড় PDF-এর Google Drive লিংক (ঐচ্ছিক)" class="border rounded-lg px-2.5 py-2 md:col-span-2 bg-white" />
+        </form>
+        <div id="not-list-body" class="space-y-2 text-xs"></div>
+      </div>
       <div class="bg-white p-4 rounded-2xl border space-y-3"><h3 class="font-bold text-emerald-800">📸 ফটো গ্যালারি</h3><form id="gallery-form" class="grid md:grid-cols-3 gap-2 bg-slate-50 p-3 rounded-xl border text-xs items-center"><input id="gal-title" required type="text" placeholder="ছবির ক্যাপশন *" class="border rounded-lg px-2.5 py-2 bg-white" /><input id="gal-photo" required type="file" accept="image/*" class="border rounded-lg px-2 py-1.5 bg-white" /><button type="submit" class="bg-blue-700 text-white px-3 py-2 rounded-lg font-bold">আপলোড</button></form><div id="gal-list-body" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs"></div></div>
     </div>
 
