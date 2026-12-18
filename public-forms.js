@@ -7,7 +7,13 @@ export const getGalleryCache = () => galleryCache;
 
 export async function loadPublicSettings() {
   try {
-    const snap = await getDoc(doc(db, 'public_info', 'settings'));
+    const [snap, depts, resList] = await Promise.all([getDoc(doc(db, 'public_info', 'settings')), fetchCol('departments'), fetchCol('results')]);
+    const clsSet = new Set();
+    depts.forEach(d => (d.classes || []).forEach(c => clsSet.add(c)));
+    resList.forEach(r => { if (r.className) clsSet.add(r.className); });
+    const clsOpts = `<option value="">সকল জামাত</option>` + [...clsSet].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    ['res-s-class', 'res-m-class'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = clsOpts; });
+
     const d = snap.exists() ? snap.data() : {};
     payNums = { bkash: d.bkash || 'যোগ করা হয়নি', nagad: d.nagad || 'যোগ করা হয়নি', rocket: d.rocket || 'যোগ করা হয়নি' };
     document.querySelectorAll('.pay-bkash').forEach(el => el.textContent = payNums.bkash);
@@ -33,7 +39,15 @@ export async function loadHomeMedia() {
   try {
     const [notices, gallery] = await Promise.all([fetchCol('notices'), fetchCol('gallery')]);
     galleryCache = gallery;
-    document.getElementById('home-notices').innerHTML = notices.length ? notices.map(n => `<div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1"><div class="flex flex-wrap justify-between items-center gap-2"><h4 class="font-bold text-emerald-900 text-base">${esc(n.title)}</h4><span class="text-xs text-slate-500 bg-white px-2.5 py-0.5 rounded-full border">${esc(n.date)}</span></div><p class="text-slate-700 leading-relaxed whitespace-pre-line">${esc(n.body)}</p></div>`).join('') : `<p class="text-slate-500 bg-slate-50 p-4 rounded-xl border">এখনো কোনো বিজ্ঞপ্তি প্রকাশ করা হয়নি।</p>`;
+    document.getElementById('home-notices').innerHTML = notices.length ? notices.map(n => {
+      const pdfHref = n.pdfData || n.pdfUrl || '';
+      const pdfBtn = pdfHref ? `<a href="${pdfHref}" ${n.pdfData ? `download="${esc(n.pdfName || 'notice.pdf')}"` : 'target="_blank"'} class="inline-flex items-center gap-1.5 mt-2 bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-sm">📄 পিডিএফ ডাউনলোড করুন</a>` : '';
+      return `<div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1.5">
+        <div class="flex flex-wrap justify-between items-center gap-2"><h4 class="font-bold text-emerald-900 text-base">${esc(n.title)}</h4><span class="text-xs text-slate-500 bg-white px-2.5 py-0.5 rounded-full border">${esc(n.date)}</span></div>
+        <p class="text-slate-700 leading-relaxed whitespace-pre-line">${esc(n.body)}</p>${pdfBtn}
+      </div>`;
+    }).join('') : `<p class="text-slate-500 bg-slate-50 p-4 rounded-xl border">এখনো কোনো বিজ্ঞপ্তি প্রকাশ করা হয়নি।</p>`;
+
     document.getElementById('home-gallery').innerHTML = gallery.length ? gallery.map((g, idx) => `<div onclick="app.openGallery(${idx})" class="cursor-pointer group rounded-2xl overflow-hidden border shadow-sm bg-slate-50"><img src="${g.image}" alt="${esc(g.title)}" class="w-full h-48 object-cover" /><p class="p-2.5 text-xs md:text-sm font-semibold text-slate-700 text-center">${esc(g.title)}</p></div>`).join('') : `<p class="text-slate-500 text-sm col-span-full bg-slate-50 p-4 rounded-xl border">এখনো কোনো ছবি যুক্ত করা হয়নি।</p>`;
   } catch (e) {}
 }
@@ -71,36 +85,22 @@ export function initPublicForms() {
   document.getElementById('donate-form').addEventListener('submit', async e => {
     e.preventDefault();
     const data = { name: document.getElementById('don-pub-name').value.trim(), phone: document.getElementById('don-pub-phone').value.trim(), type: document.getElementById('don-pub-type').value, amount: Number(document.getElementById('don-pub-amount').value), method: document.getElementById('don-pub-method').value, sender: document.getElementById('don-pub-sender').value.trim(), trxId: document.getElementById('don-pub-trx').value.trim(), status: 'অপেক্ষমাণ', date: today(), createdAt: Date.now() };
-    try {
-      await addDoc(collection(db, 'online_donations'), data);
-      document.getElementById('donate-receipt').innerHTML = `<div class="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-sm"><div class="flex justify-between"><b>দান/চাঁদা রশিদ</b><button onclick="window.print()" class="no-print bg-emerald-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>দাতা: ${esc(data.name)} | খাত: ${esc(data.type)} | ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)}</p></div>`;
-      e.target.reset(); toast('দানের তথ্য জমা হয়েছে!');
-    } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
+    try { await addDoc(collection(db, 'online_donations'), data); document.getElementById('donate-receipt').innerHTML = `<div class="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-sm"><div class="flex justify-between"><b>দান/চাঁদা রশিদ</b><button onclick="window.print()" class="no-print bg-emerald-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>দাতা: ${esc(data.name)} | খাত: ${esc(data.type)} | ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)}</p></div>`; e.target.reset(); toast('দানের তথ্য জমা হয়েছে!'); } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
   });
 
   document.getElementById('fee-form').addEventListener('submit', async e => {
     e.preventDefault();
     const data = { name: document.getElementById('fee-name').value.trim(), dakhila: document.getElementById('fee-dakhila').value.trim(), roll: document.getElementById('fee-roll').value.trim(), className: document.getElementById('fee-class').value.trim(), month: document.getElementById('fee-month').value.trim(), amount: Number(document.getElementById('fee-amount').value), method: document.getElementById('fee-method').value, sender: document.getElementById('fee-sender').value.trim(), trxId: document.getElementById('fee-trx').value.trim(), status: 'অপেক্ষমাণ', date: today(), createdAt: Date.now() };
-    try {
-      await addDoc(collection(db, 'fee_payments'), data);
-      document.getElementById('fee-receipt').innerHTML = `<div class="p-4 bg-blue-50 border border-blue-300 rounded-2xl text-sm"><div class="flex justify-between"><b>মাসিক বেতন রশিদ</b><button onclick="window.print()" class="no-print bg-blue-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>${esc(data.name)} (${esc(data.dakhila)}) | ${esc(data.month)} | ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)}</p></div>`;
-      e.target.reset(); toast('বেতনের তথ্য জমা হয়েছে!');
-    } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
+    try { await addDoc(collection(db, 'fee_payments'), data); document.getElementById('fee-receipt').innerHTML = `<div class="p-4 bg-blue-50 border border-blue-300 rounded-2xl text-sm"><div class="flex justify-between"><b>মাসিক বেতন রশিদ</b><button onclick="window.print()" class="no-print bg-blue-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>${esc(data.name)} (${esc(data.dakhila)}) | ${esc(data.month)} | ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)}</p></div>`; e.target.reset(); toast('বেতনের তথ্য জমা হয়েছে!'); } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
   });
 
   document.getElementById('correction-form').addEventListener('submit', async e => {
     e.preventDefault();
-    try {
-      await addDoc(collection(db, 'correction_requests'), { name: document.getElementById('cor-name').value.trim(), dakhila: document.getElementById('cor-dakhila').value.trim(), roll: document.getElementById('cor-roll').value.trim(), field: document.getElementById('cor-field').value, wrong: document.getElementById('cor-wrong').value.trim(), correct: document.getElementById('cor-correct').value.trim(), phone: document.getElementById('cor-phone').value.trim(), note: document.getElementById('cor-note').value.trim(), status: 'অপেক্ষমাণ', createdAt: Date.now() });
-      e.target.reset(); toast('সংশোধন আবেদন জমা হয়েছে!');
-    } catch (err) { toast('আবেদন জমা হয়নি!', true); }
+    try { await addDoc(collection(db, 'correction_requests'), { name: document.getElementById('cor-name').value.trim(), dakhila: document.getElementById('cor-dakhila').value.trim(), roll: document.getElementById('cor-roll').value.trim(), field: document.getElementById('cor-field').value, wrong: document.getElementById('cor-wrong').value.trim(), correct: document.getElementById('cor-correct').value.trim(), phone: document.getElementById('cor-phone').value.trim(), note: document.getElementById('cor-note').value.trim(), status: 'অপেক্ষমাণ', createdAt: Date.now() }); e.target.reset(); toast('সংশোধন আবেদন জমা হয়েছে!'); } catch (err) { toast('আবেদন জমা হয়নি!', true); }
   });
 
   document.getElementById('contact-form').addEventListener('submit', async e => {
     e.preventDefault();
-    try {
-      await addDoc(collection(db, 'messages'), { name: document.getElementById('msg-name').value.trim(), phone: document.getElementById('msg-phone').value.trim(), text: document.getElementById('msg-text').value.trim(), createdAt: Date.now() });
-      e.target.reset(); toast('আপনার বার্তা পাঠানো হয়েছে!');
-    } catch (err) { toast('বার্তা পাঠানো যায়নি!', true); }
+    try { await addDoc(collection(db, 'messages'), { name: document.getElementById('msg-name').value.trim(), phone: document.getElementById('msg-phone').value.trim(), text: document.getElementById('msg-text').value.trim(), createdAt: Date.now() }); e.target.reset(); toast('আপনার বার্তা পাঠানো হয়েছে!'); } catch (err) { toast('বার্তা পাঠানো যায়নি!', true); }
   });
-                              }
+}
