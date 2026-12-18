@@ -1,9 +1,9 @@
 import { db, esc, fmt, today, toast, compressPhoto } from "./fb.js";
 import { initGeoCascade } from "./bd-geo.js";
-import { collection, doc, addDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function setupStudentAndAtt(st, ctx) {
-  let selDept = null, selClass = '', stuPhoto = '', editStuPhoto = '';
+  let selDept = null, selClass = '', stuPhoto = '', editStuPhoto = '', dragIdx = null, promIds = [], promSingle = false;
 
   initGeoCascade('stu-flt-div', 'stu-flt-dist', 'stu-flt-thana', 'সব');
   initGeoCascade('stu-div', 'stu-dist', 'stu-thana');
@@ -21,8 +21,7 @@ export function setupStudentAndAtt(st, ctx) {
 
   document.getElementById('add-class-form').addEventListener('submit', async e => {
     e.preventDefault(); if (!selDept) return;
-    const cls = ctx.val('new-class-name');
-    const updated = [...new Set([...(selDept.classes || []), cls])];
+    const updated = [...new Set([...(selDept.classes || []), ctx.val('new-class-name')])];
     await updateDoc(doc(db, 'departments', selDept.id), { classes: updated });
     e.target.reset(); toast('জামাত যুক্ত হয়েছে!'); await ctx.loadAll();
     selDept = st.departments.find(d => d.id === selDept.id); renderClassCards();
@@ -64,34 +63,32 @@ export function setupStudentAndAtt(st, ctx) {
     toast('সংশোধিত হয়েছে!'); ctx.loadAll();
   });
 
-  function showDeptUI() {
-    document.getElementById('stu-dept-view').classList.remove('hidden');
-    document.getElementById('stu-class-view').classList.add('hidden');
-    document.getElementById('stu-list-view').classList.add('hidden');
-  }
-  function showClassListUI(id) {
-    selDept = st.departments.find(d => d.id === id); if (!selDept) return;
-    document.getElementById('stu-dept-view').classList.add('hidden');
-    document.getElementById('stu-class-view').classList.remove('hidden');
-    document.getElementById('stu-list-view').classList.add('hidden');
-    renderClassCards();
-  }
-  function showClassStudentsUI(deptId, cls) {
-    selDept = st.departments.find(d => d.id === deptId); if (!selDept) return;
-    selClass = cls;
-    document.getElementById('stu-dept-view').classList.add('hidden');
-    document.getElementById('stu-class-view').classList.add('hidden');
-    document.getElementById('stu-list-view').classList.remove('hidden');
-    document.getElementById('sel-class-title').innerText = `${selDept.name} ➔ ${cls}`;
-    renderClassStudents();
-  }
+  document.getElementById('promote-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const ids = promSingle ? promIds : [...document.querySelectorAll('.prom-stu-chk:checked')].map(c => c.value);
+    if (!ids.length) { toast('অন্তত একজন শিক্ষার্থী নির্বাচন করুন', true); return; }
+    const newDept = ctx.val('prom-dept'), newCls = ctx.val('prom-class'), newYr = ctx.val('prom-year'), newRoll = ctx.val('prom-roll');
+    const markOld = document.getElementById('prom-mark-old').checked;
+    const jobs = ids.map(id => {
+      const upd = { deptName: newDept, className: newCls, academicYear: newYr };
+      if (markOld) upd.studentType = 'পুরাতন ছাত্র';
+      if (promSingle && newRoll) upd.roll = newRoll;
+      return updateDoc(doc(db, 'students', id), upd);
+    });
+    await Promise.all(jobs);
+    document.getElementById('promote-modal').classList.add('hidden');
+    toast(`${fmt(ids.length)} জন শিক্ষার্থীকে প্রমোশন দেওয়া হয়েছে!`); ctx.loadAll();
+  });
+
+  function showDeptUI() { document.getElementById('stu-dept-view').classList.remove('hidden'); document.getElementById('stu-class-view').classList.add('hidden'); document.getElementById('stu-list-view').classList.add('hidden'); }
+  function showClassListUI(id) { selDept = st.departments.find(d => d.id === id); if (!selDept) return; document.getElementById('stu-dept-view').classList.add('hidden'); document.getElementById('stu-class-view').classList.remove('hidden'); document.getElementById('stu-list-view').classList.add('hidden'); renderClassCards(); }
+  function showClassStudentsUI(deptId, cls) { selDept = st.departments.find(d => d.id === deptId); if (!selDept) return; selClass = cls; document.getElementById('stu-dept-view').classList.add('hidden'); document.getElementById('stu-class-view').classList.add('hidden'); document.getElementById('stu-list-view').classList.remove('hidden'); document.getElementById('sel-class-title').innerText = `${selDept.name} ➔ ${cls}`; renderClassStudents(); }
 
   function renderDeptCards() {
     document.getElementById('dept-cards-grid').innerHTML = st.departments.map(d => {
       const cnt = st.students.filter(s => s.deptName === d.name).length;
       return `<div onclick="app.selectDept('${d.id}')" class="cursor-pointer p-4 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-2xl transition space-y-1">
-        <div class="flex justify-between items-start gap-1"><h4 class="font-bold text-emerald-900">${esc(d.name)}</h4>
-        ${ctx.isSuper() ? `<div class="flex gap-1.5 text-xs"><button onclick="event.stopPropagation(); app.editDept('${d.id}')" title="নাম পরিবর্তন">✏️</button><button onclick="event.stopPropagation(); app.delItem('departments','${d.id}')" class="text-red-600">✕</button></div>` : ''}</div>
+        <div class="flex justify-between items-start gap-1"><h4 class="font-bold text-emerald-900">${esc(d.name)}</h4>${ctx.isSuper() ? `<div class="flex gap-1.5 text-xs"><button onclick="event.stopPropagation(); app.editDept('${d.id}')">✏️</button><button onclick="event.stopPropagation(); app.delItem('departments','${d.id}')" class="text-red-600">✕</button></div>` : ''}</div>
         <p class="text-xs text-slate-600">জামাত: ${(d.classes || []).length} টি | ছাত্র: ${fmt(cnt)} জন</p>
       </div>`;
     }).join('');
@@ -101,11 +98,16 @@ export function setupStudentAndAtt(st, ctx) {
     if (!selDept) return;
     document.getElementById('sel-dept-title').innerText = selDept.name;
     const classes = selDept.classes || [];
-    document.getElementById('class-cards-grid').innerHTML = classes.length ? classes.map(c => {
+    document.getElementById('class-cards-grid').innerHTML = classes.length ? classes.map((c, idx) => {
       const cnt = st.students.filter(s => s.deptName === selDept.name && s.className === c).length;
-      return `<div onclick="app.selectClass('${esc(c)}')" class="cursor-pointer p-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl transition space-y-1">
-        <div class="flex justify-between items-start gap-1"><h4 class="font-bold text-blue-900">${esc(c)}</h4>
-        <div class="flex gap-1.5 text-xs"><button onclick="event.stopPropagation(); app.editClass('${esc(c)}')" title="নাম পরিবর্তন">✏️</button><button onclick="event.stopPropagation(); app.delClass('${esc(c)}')" class="text-red-600">✕</button></div></div>
+      return `<div draggable="true" ondragstart="app.dragCls(${idx})" ondragover="event.preventDefault()" ondrop="app.dropCls(${idx})" onclick="app.selectClass('${esc(c)}')" class="cursor-pointer p-3.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl transition space-y-1.5">
+        <div class="flex justify-between items-start gap-1"><h4 class="font-bold text-blue-900">${idx+1}. ${esc(c)}</h4>
+        <div class="flex gap-1 text-xs">
+          <button onclick="event.stopPropagation(); app.moveClass(${idx},-1)" class="bg-white px-1 rounded border" title="উপরে নিন">⬆️</button>
+          <button onclick="event.stopPropagation(); app.moveClass(${idx},1)" class="bg-white px-1 rounded border" title="নিচে নিন">⬇️</button>
+          <button onclick="event.stopPropagation(); app.editClass('${esc(c)}')" title="নাম পরিবর্তন">✏️</button>
+          <button onclick="event.stopPropagation(); app.delClass('${esc(c)}')" class="text-red-600">✕</button>
+        </div></div>
         <p class="text-xs text-slate-600">শিক্ষার্থী: ${fmt(cnt)} জন</p>
       </div>`;
     }).join('') : `<p class="col-span-full text-sm text-slate-500">এখনো কোনো জামাত যোগ করা হয়নি।</p>`;
@@ -116,7 +118,7 @@ export function setupStudentAndAtt(st, ctx) {
       <td class="p-2"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}<br><span class="text-slate-500">মাতা: ${esc(s.mother || '-')}</span></td>
       <td class="p-2">${esc(s.deptName || '')} (${esc(s.className)})<br><span class="text-slate-600">${esc(s.village || '')}, ${esc(s.geoThana || '')}, ${esc(s.geoDist || '')}</span><br><span class="text-[11px] text-blue-700">বর্ষ: ${esc(s.academicYear || '২০২৬')} | ভর্তি: ${esc(s.admissionDate || '-')}</span></td>
       <td class="p-2">${esc(s.phone)}<br><span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">${esc(s.residenceType || '')}</span> • ${esc(s.studentType || '')}</td>
-      <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.editStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">সংশোধন</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
+      <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.openPromote('${s.id}')" class="bg-purple-100 text-purple-800 px-2 py-1 rounded">প্রমোশন</button><button onclick="app.editStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডিট</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
   }
 
   function renderClassStudents() {
@@ -134,6 +136,9 @@ export function setupStudentAndAtt(st, ctx) {
     box.innerHTML = filtered.length ? `<table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">ছবি/ফরম</th><th class="p-2">নাম ও পিতা-মাতা</th><th class="p-2">ঠিকানা ও বর্ষ</th><th class="p-2">মোবাইল ও ধরন</th><th class="p-2">অ্যাকশন</th></tr></thead><tbody>${filtered.map(stuRowHTML).join('')}</tbody></table>` : `<p class="text-xs text-red-600 py-2">কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
   }
 
+  function fillPromDepts() { document.getElementById('prom-dept').innerHTML = st.departments.map(d => `<option value="${esc(d.name)}">${esc(d.name)}</option>`).join(''); fillPromClasses(); }
+  function fillPromClasses() { const d = st.departments.find(x => x.name === ctx.val('prom-dept')); document.getElementById('prom-class').innerHTML = (d?.classes || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') || `<option value="">জামাত নেই</option>`; }
+
   function fillAttDepts() { document.getElementById('att-dept').innerHTML = st.departments.map(d => `<option value="${esc(d.name)}">${esc(d.name)}</option>`).join(''); fillAttClasses(); }
   function fillAttClasses() { const d = st.departments.find(x => x.name === ctx.val('att-dept')); document.getElementById('att-class').innerHTML = (d?.classes || []).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') || `<option value="">জামাত নেই</option>`; }
   function loadAttSheet() {
@@ -145,26 +150,48 @@ export function setupStudentAndAtt(st, ctx) {
       <div class="space-y-1.5 text-xs">${list.map(s => { const cur = ex?.records?.[s.id]?.status || 'উপস্থিত'; return `<div class="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2"><span><b>${esc(s.name)}</b> (ফরম: ${esc(s.dakhila)})</span><div class="flex gap-3 font-semibold"><label class="text-emerald-700"><input class="att-rad" type="radio" name="att-${s.id}" value="উপস্থিত" ${cur==='উপস্থিত'?'checked':''} /> উপস্থিত</label><label class="text-red-600"><input class="att-rad" type="radio" name="att-${s.id}" value="অনুপস্থিত" ${cur==='অনুপস্থিত'?'checked':''} /> অনুপস্থিত</label><label class="text-amber-600"><input class="att-rad" type="radio" name="att-${s.id}" value="ছুটি" ${cur==='ছুটি'?'checked':''} /> ছুটি</label></div></div>`; }).join('')}</div>
       <button onclick="app.saveAttendance()" class="bg-emerald-700 text-white px-6 py-2.5 rounded-xl font-bold text-sm">হাজিরা সেভ করুন</button>`;
   }
-  function renderAttHistory() {
-    document.getElementById('att-history-body').innerHTML = st.attendance.slice(0, 10).map(a => `<div class="p-2 bg-slate-50 rounded-lg border flex justify-between"><span><b>${esc(a.date)}</b> — ${esc(a.deptName)} (${esc(a.className)})</span><span>উপস্থিত: <b class="text-emerald-700">${fmt(a.presentCount)}</b> | অনুপস্থিত: <b class="text-red-600">${fmt(a.absentCount)}</b></span></div>`).join('') || `<p class="text-slate-400">হাজিরার রেকর্ড নেই</p>`;
+  function renderAttHistory() { document.getElementById('att-history-body').innerHTML = st.attendance.slice(0, 10).map(a => `<div class="p-2 bg-slate-50 rounded-lg border flex justify-between"><span><b>${esc(a.date)}</b> — ${esc(a.deptName)} (${esc(a.className)})</span><span>উপস্থিত: <b class="text-emerald-700">${fmt(a.presentCount)}</b> | অনুপস্থিত: <b class="text-red-600">${fmt(a.absentCount)}</b></span></div>`).join('') || `<p class="text-slate-400">হাজিরার রেকর্ড নেই</p>`; }
+
+  async function saveClassOrder(arr) {
+    await updateDoc(doc(db, 'departments', selDept.id), { classes: arr });
+    toast('জামাতের স্তর আপডেট হয়েছে!'); await ctx.loadAll();
+    selDept = st.departments.find(d => d.id === selDept.id); renderClassCards();
   }
 
   Object.assign(window.app, {
-    renderFilteredStudents, fillAttClasses, loadAttSheet,
+    renderFilteredStudents, fillAttClasses, loadAttSheet, fillPromClasses,
     markAllPresent: () => document.querySelectorAll('input.att-rad[value="উপস্থিত"]').forEach(r => r.checked = true),
     saveAttendance: async () => {
       const dt = ctx.val('att-date'), dept = ctx.val('att-dept'), cls = ctx.val('att-class'), list = st.students.filter(s => s.deptName === dept && s.className === cls);
       const records = {}; let p = 0, a = 0, l = 0;
       list.forEach(s => { const stVal = document.querySelector(`input[name="att-${s.id}"]:checked`)?.value || 'উপস্থিত'; records[s.id] = { name: s.name, dakhila: s.dakhila, status: stVal }; if (stVal === 'উপস্থিত') p++; else if (stVal === 'অনুপস্থিত') a++; else l++; });
       await setDoc(doc(db, 'attendance', `${dt}__${dept}__${cls}`.replace(/[\/ ]+/g, '_')), { date: dt, deptName: dept, className: cls, records, presentCount: p, absentCount: a, leaveCount: l, takenBy: ctx.myEmail(), createdAt: Date.now() });
-      toast(`হাজিরা সেভ হয়েছে! (উপস্থিত: ${p}, অনুপস্থিত: ${a})`); ctx.loadAll();
+      toast(`হাজিরা সেভ হয়েছে!`); ctx.loadAll();
     },
-    _showDeptUI: id => showClassListUI(id),
-    _showClassUI: (deptId, cls) => showClassStudentsUI(deptId, cls),
+    _showDeptUI: id => showClassListUI(id), _showClassUI: (deptId, cls) => showClassStudentsUI(deptId, cls),
     showDeptList: () => { window.app.pushNav({ kind: 'adminTab', tab: 'students' }); showDeptUI(); },
     selectDept: id => { window.app.pushNav({ kind: 'dept', id }); showClassListUI(id); },
     backToClasses: () => { if (selDept) window.app.selectDept(selDept.id); else window.app.showDeptList(); },
     selectClass: cls => { if (!selDept) return; window.app.pushNav({ kind: 'class', deptId: selDept.id, cls }); showClassStudentsUI(selDept.id, cls); },
+    dragCls: idx => { dragIdx = idx; },
+    dropCls: async idx => { if (dragIdx === null || dragIdx === idx || !selDept) return; const arr = [...(selDept.classes || [])]; const [moved] = arr.splice(dragIdx, 1); arr.splice(idx, 0, moved); dragIdx = null; await saveClassOrder(arr); },
+    moveClass: async (idx, dir) => { if (!selDept) return; const arr = [...(selDept.classes || [])], ni = idx + dir; if (ni < 0 || ni >= arr.length) return; [arr[idx], arr[ni]] = [arr[ni], arr[idx]]; await saveClassOrder(arr); },
+    openPromote: id => {
+      const s = st.students.find(x => x.id === id); if (!s) return;
+      promIds = [id]; promSingle = true; fillPromDepts();
+      document.getElementById('prom-roll-wrap').classList.remove('hidden');
+      document.getElementById('prom-roll').value = s.roll || '';
+      document.getElementById('prom-checklist').innerHTML = `<p><b>${esc(s.name)}</b> (বর্তমান: ${esc(s.deptName)} - ${esc(s.className)})</p>`;
+      document.getElementById('promote-modal').classList.remove('hidden');
+    },
+    openBulkPromote: () => {
+      const list = st.students.filter(s => s.deptName === selDept?.name && s.className === selClass);
+      if (!list.length) { toast('এই জামাতে কোনো শিক্ষার্থী নেই', true); return; }
+      promIds = []; promSingle = false; fillPromDepts();
+      document.getElementById('prom-roll-wrap').classList.add('hidden');
+      document.getElementById('prom-checklist').innerHTML = list.map(s => `<label class="flex items-center gap-2"><input type="checkbox" class="prom-stu-chk" value="${s.id}" checked /> <span>${esc(s.name)} (${esc(s.dakhila)})</span></label>`).join('');
+      document.getElementById('promote-modal').classList.remove('hidden');
+    },
     editDept: async id => {
       if (!ctx.isSuper()) return;
       const d = st.departments.find(x => x.id === id); if (!d) return;
@@ -185,44 +212,4 @@ export function setupStudentAndAtt(st, ctx) {
       await updateDoc(doc(db, 'departments', selDept.id), { classes: (selDept.classes || []).map(c => c === oldCls ? newCls : c) });
       const jobs = [];
       st.students.filter(s => s.deptName === selDept.name && s.className === oldCls).forEach(s => jobs.push(updateDoc(doc(db, 'students', s.id), { className: newCls })));
-      st.attendance.filter(a => a.deptName === selDept.name && a.className === oldCls).forEach(a => jobs.push(updateDoc(doc(db, 'attendance', a.id), { className: newCls })));
-      st.results.filter(r => r.deptName === selDept.name && r.className === oldCls).forEach(r => jobs.push(updateDoc(doc(db, 'results', r.id), { className: newCls })));
-      st.templates.filter(t => t.deptName === selDept.name && t.className === oldCls).forEach(t => jobs.push(updateDoc(doc(db, 'exam_templates', t.id), { className: newCls })));
-      await Promise.all(jobs); toast('জামাতের নাম পরিবর্তন হয়েছে!'); await ctx.loadAll();
-      selDept = st.departments.find(d => d.id === selDept.id); renderClassCards();
-    },
-    delClass: async cls => {
-      if (!selDept || !confirm(`"${cls}" জামাতটি মুছে ফেলতে চান?`)) return;
-      await updateDoc(doc(db, 'departments', selDept.id), { classes: (selDept.classes || []).filter(c => c !== cls) });
-      toast('জামাত মুছে ফেলা হয়েছে'); await ctx.loadAll();
-      selDept = st.departments.find(d => d.id === selDept.id); renderClassCards();
-    },
-    editStudent: id => {
-      const s = st.students.find(x => x.id === id); if (!s) return;
-      ['id','name','father','mother','dakhila','roll'].forEach(k => document.getElementById('edit-stu-'+k).value = s[k] || '');
-      document.getElementById('edit-stu-year').value = s.academicYear || '২০২৬';
-      document.getElementById('edit-stu-adm-date').value = s.admissionDate || '';
-      document.getElementById('edit-stu-nid').value = s.nidOrBirth || '';
-      document.getElementById('edit-stu-dept').value = s.deptName || '';
-      document.getElementById('edit-stu-class').value = s.className || '';
-      document.getElementById('edit-stu-phone').value = s.phone || '';
-      document.getElementById('edit-stu-po').value = s.postOffice || '';
-      document.getElementById('edit-stu-vill').value = s.village || '';
-      document.getElementById('edit-stu-res').value = s.residenceType || 'আবাসিক';
-      document.getElementById('edit-stu-type').value = s.studentType || 'নতুন ছাত্র';
-      initGeoCascade('edit-stu-div', 'edit-stu-dist', 'edit-stu-thana');
-      const dEl = document.getElementById('edit-stu-div'), diEl = document.getElementById('edit-stu-dist'), thEl = document.getElementById('edit-stu-thana');
-      if (s.geoDiv) { dEl.value = s.geoDiv; dEl.onchange(); }
-      if (s.geoDist) { diEl.value = s.geoDist; diEl.onchange(); }
-      if (s.geoThana) thEl.value = s.geoThana;
-      document.getElementById('student-edit-modal').classList.remove('hidden');
-    },
-    editByDakhila: dak => {
-      const s = st.students.find(x => String(x.dakhila).trim() === String(dak).trim());
-      if (!s) { toast('এই ফরম/দাখিলার ছাত্র তালিকায় নেই!', true); return; }
-      window.app.editStudent(s.id);
-    }
-  });
-
-  return { renderDeptCards, renderFilteredStudents, fillAttDepts, renderAttHistory, refreshClassIfOpen: () => { if (selDept && selClass) renderClassStudents(); if (selDept) { selDept = st.departments.find(d => d.id === selDept.id); if (selDept) renderClassCards(); } } };
-                             }
+      st.attendance.filter(a => a.deptName === selDept.name && a.className === oldCls).forEach(a => jobs.push(updateDoc(doc(db, 'attendan
