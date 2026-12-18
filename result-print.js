@@ -3,7 +3,7 @@ import { esc, fmt, fetchCol } from "./fb.js";
 const norm = s => String(s ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).trim().toLowerCase();
 
 function getPrintHeader(subTitle) {
-  const addr = document.getElementById('pub-address')?.innerText || 'বন্দর, চট্টগ্রাম, বাংলাদেশ';
+  const addr = document.getElementById('pub-address')?.innerText || 'ইপিজেড, চট্টগ্রাম, বাংলাদেশ';
   const phone = document.getElementById('pub-phone')?.innerText || '';
   const phoneText = (phone && !phone.includes('যোগ করুন')) ? ` | মোবাইল: ${esc(phone)}` : '';
   return `
@@ -25,7 +25,7 @@ function getPrintFooter() {
     <div class="flex justify-between items-end pt-10 mt-6 border-t border-slate-300 text-xs md:text-sm">
       <div class="text-left text-slate-600"><p>প্রকাশের তারিখ: ${new Date().toLocaleDateString('bn-BD')}</p></div>
       <div class="text-center">
-        <div class="w-48 border-t-2 border-slate-700 pt-1 font-bold text-slate-800">পরীক্ষা পরিচালকের স্বাক্ষর</div>
+        <div class="w-48 border-t-2 border-slate-700 pt-1 font-bold text-slate-800">শিক্ষা পরিচালকের স্বাক্ষর</div>
         <p class="text-[11px] text-slate-500">এহয়াউল উলুম আরবিয়া মাদ্রাসা</p>
       </div>
     </div>`;
@@ -46,7 +46,7 @@ export async function searchResult() {
         <div class="space-y-0.5">
           <p class="text-xs font-bold text-emerald-700">${esc(r.examType || r.exam || '')} — ${esc(r.examYear || '')}</p>
           <h4 class="text-lg font-bold text-slate-900">শিক্ষার্থীর নাম: ${esc(r.name)}</h4>
-          <p class="text-xs md:text-sm text-slate-700">ফরম/দাখিলা: <b>${esc(r.dakhila)}</b> | রোল: <b>${esc(r.roll)}</b> | জামাত: <b>${esc(r.className)}</b></p>
+          <p class="text-xs md:text-sm text-slate-700">ফরম/দাখিলা: <b>${esc(r.dakhila)}</b> | রোল: <b>${esc(r.roll || '-')}</b> | জামাত: <b>${esc(r.className)}</b></p>
         </div>
         <button onclick="window.print()" class="no-print bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shadow">🖨️ মার্কশিট প্রিন্ট</button>
       </div>
@@ -74,7 +74,7 @@ export async function searchMadrasaResult() {
         <button onclick="window.print()" class="no-print bg-blue-700 text-white px-4 py-1.5 rounded-lg text-xs font-bold">🖨️ তালিকা প্রিন্ট</button>
       </div>
       <div class="overflow-x-auto"><table class="w-full text-xs md:text-sm text-left border border-slate-300"><thead class="bg-slate-100 border-b"><tr><th class="p-2">মেধা</th><th class="p-2">ফরম/রোল</th><th class="p-2">নাম</th><th class="p-2">জামাত</th><th class="p-2">মোট</th><th class="p-2">গড়</th><th class="p-2">গ্রেড</th><th class="p-2">অবস্থা</th></tr></thead>
-      <tbody>${list.map(r => `<tr class="border-b"><td class="p-2 font-bold text-blue-700">${esc(r.meritRank || '-')}</td><td class="p-2">${esc(r.dakhila)}/${esc(r.roll)}</td><td class="p-2 font-bold">${esc(r.name)}</td><td class="p-2">${esc(r.className)}</td><td class="p-2">${esc(r.marks)}</td><td class="p-2">${esc(r.average || '-')}</td><td class="p-2">${esc(r.grade)}</td><td class="p-2 font-bold ${r.status==='উত্তীর্ণ'?'text-emerald-700':'text-red-600'}">${esc(r.status)}</td></tr>`).join('')}</tbody></table></div>
+      <tbody>${list.map(r => `<tr class="border-b"><td class="p-2 font-bold text-blue-700">${esc(r.meritRank || '-')}</td><td class="p-2">${esc(r.dakhila)}/${esc(r.roll || '-')}</td><td class="p-2 font-bold">${esc(r.name)}</td><td class="p-2">${esc(r.className)}</td><td class="p-2">${esc(r.marks)}</td><td class="p-2">${esc(r.average || '-')}</td><td class="p-2">${esc(r.grade)}</td><td class="p-2 font-bold ${r.status==='উত্তীর্ণ'?'text-emerald-700':'text-red-600'}">${esc(r.status)}</td></tr>`).join('')}</tbody></table></div>
       ${getPrintFooter()}
     </div>` : `<p class="text-sm text-red-600 p-3 bg-red-50 rounded-xl">এই তথ্য অনুযায়ী কোনো ফলাফল পাওয়া যায়নি।</p>`;
-}
+                             }
