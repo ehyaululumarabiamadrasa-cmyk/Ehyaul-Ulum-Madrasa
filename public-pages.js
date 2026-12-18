@@ -183,7 +183,7 @@ export const publicPagesHTML = `
   <div id="page-contact" class="pub-page hidden grid md:grid-cols-2 gap-6 bg-gradient-to-r from-emerald-900 to-blue-950 text-white p-6 md:p-8 rounded-3xl shadow-lg">
     <div class="space-y-3">
       <h2 class="text-2xl font-bold text-amber-300">যোগাযোগ ও সোশ্যাল মিডিয়া</h2>
-      <p class="text-sm text-emerald-100"><b>ঠিকানা:</b> <span id="pub-address">বন্দর, চট্টগ্রাম, বাংলাদেশ</span></p>
+      <p class="text-sm text-emerald-100"><b>ঠিকানা:</b> <span id="pub-address">ইপিজেড, চট্টগ্রাম, বাংলাদেশ</span></p>
       <p class="text-sm text-emerald-100"><b>মোবাইল:</b> <span id="pub-phone">সেটিংস থেকে যোগ করুন</span></p>
       <p class="text-sm text-emerald-100"><b>ইমেইল:</b> <span id="pub-email">info@ehyaululum.edu.bd</span></p>
       <div class="flex flex-wrap gap-3 pt-2">
