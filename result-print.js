@@ -4,19 +4,23 @@ const norm = s => String(s ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫
 
 function getPrintHeader(subTitle) {
   const addr = document.getElementById('pub-address')?.innerText || 'ইপিজেড, চট্টগ্রাম, বাংলাদেশ';
-  const phone = document.getElementById('pub-phone')?.innerText || '';
-  const phoneText = (phone && !phone.includes('যোগ করুন')) ? ` | মোবাইল: ${esc(phone)}` : '';
+  const siteUrl = 'https://ehyaululumarabiamadrasa-cmyk.github.io/Ehyaul-Ulum-Madrasa/';
+  const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(siteUrl)}`;
   return `
-    <div class="flex flex-col items-center text-center border-b-2 border-emerald-700 pb-4 mb-4 space-y-1">
-      <div class="flex items-center justify-center gap-3">
-        <img src="logo.jpg" onerror="this.onerror=null;this.src='Logo.jpg';" class="w-16 h-16 object-contain rounded-full border border-emerald-600 p-0.5 bg-white" />
-        <div class="text-left">
-          <h2 class="text-xl md:text-2xl font-bold text-emerald-900">এহয়াউল উলুম আরবিয়া মাদ্রাসা</h2>
+    <div class="flex flex-col items-center text-center border-b-2 border-emerald-700 pb-4 mb-4 space-y-2">
+      <div class="w-full flex items-center justify-between gap-3">
+        <img src="logo.jpg" onerror="this.onerror=null;this.src='Logo.jpg';" class="w-16 h-16 object-contain rounded-full border border-emerald-600 p-0.5 bg-white shrink-0" />
+        <div class="text-center flex-1">
+          <h2 class="text-lg md:text-2xl font-bold text-emerald-900">এহয়াউল উলুম আরবিয়া মাদ্রাসা</h2>
           <p class="text-xs font-semibold text-emerald-700">المدرسة العربية إحياء العلوم</p>
-          <p class="text-xs text-slate-600">${esc(addr)}${phoneText}</p>
+          <p class="text-xs text-slate-600">${esc(addr)}</p>
+        </div>
+        <div class="flex flex-col items-center shrink-0">
+          <img src="${qrSrc}" alt="Website QR" class="w-16 h-16 border border-slate-300 rounded-lg p-0.5 bg-white" />
+          <span class="text-[9px] text-slate-500 mt-0.5">ওয়েবসাইট QR</span>
         </div>
       </div>
-      <span class="inline-block mt-2 px-4 py-1 rounded-full bg-emerald-800 text-white text-xs font-bold">${esc(subTitle)}</span>
+      <span class="inline-block px-4 py-1 rounded-full bg-emerald-800 text-white text-xs font-bold">${esc(subTitle)}</span>
     </div>`;
 }
 
@@ -77,4 +81,4 @@ export async function searchMadrasaResult() {
       <tbody>${list.map(r => `<tr class="border-b"><td class="p-2 font-bold text-blue-700">${esc(r.meritRank || '-')}</td><td class="p-2">${esc(r.dakhila)}/${esc(r.roll || '-')}</td><td class="p-2 font-bold">${esc(r.name)}</td><td class="p-2">${esc(r.className)}</td><td class="p-2">${esc(r.marks)}</td><td class="p-2">${esc(r.average || '-')}</td><td class="p-2">${esc(r.grade)}</td><td class="p-2 font-bold ${r.status==='উত্তীর্ণ'?'text-emerald-700':'text-red-600'}">${esc(r.status)}</td></tr>`).join('')}</tbody></table></div>
       ${getPrintFooter()}
     </div>` : `<p class="text-sm text-red-600 p-3 bg-red-50 rounded-xl">এই তথ্য অনুযায়ী কোনো ফলাফল পাওয়া যায়নি।</p>`;
-                             }
+        }
