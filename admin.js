@@ -8,14 +8,15 @@ import { PERMS, renderOverview, renderAccounts, renderOtherAdminTabs } from "./a
 const st = {
   departments:[], students:[], teachers:[], hostel:[], donors:[], accounts:[], admissions:[],
   fees:[], onlineDon:[], corrections:[], results:[], messages:[], admins:[], notices:[], gallery:[],
-  attendance:[], leaves:[], templates:[]
+  attendance:[], leaves:[], templates:[], schedules:[], tchAtt:[]
 };
 
 let isSuper = false, myEmail = '', myPerms = [], stuMod, resTchMod;
 const val = id => (document.getElementById(id)?.value || '').trim();
+const readPdfData = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target.result); r.onerror = rej; r.readAsDataURL(file); });
 
 export function setupAdmin(reloadPublic, reloadMedia) {
-  ['acc-date','don-date','not-date','att-date','lv-from','lv-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today(); });
+  ['acc-date','don-date','not-date','att-date','lv-from','lv-to','tch-att-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today(); });
 
   document.getElementById('ast-perm-boxes').innerHTML = PERMS.map(([k, lbl]) => `<label class="flex items-center gap-1.5 cursor-pointer bg-slate-50 px-2 py-1.5 rounded border"><input type="checkbox" class="ast-perm-chk" value="${k}" ${k==='overview'?'checked':''} /> <span>${lbl}</span></label>`).join('');
 
@@ -25,6 +26,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
       form.reset(); if (resetDate) document.getElementById(resetDate).value = today();
       toast('সংরক্ষিত হয়েছে!'); await loadAllAdminData();
       if ((col === 'notices' || col === 'gallery') && reloadMedia) reloadMedia();
+      if ((col === 'departments' || col === 'results') && reloadPublic) reloadPublic();
     } catch (e) { toast('সংরক্ষণ ব্যর্থ!', true); }
   }
 
@@ -35,8 +37,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
   function showAdminLoginUI() {
     document.getElementById('public-pages-container').classList.add('hidden');
     document.getElementById('admin-view').classList.remove('hidden');
-    window.app.toggleDrawer(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.app.toggleDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function showAdminTabUI(tab) {
     showAdminLoginUI();
@@ -45,6 +46,8 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     if (tab === 'students') { stuMod.renderFilteredStudents(); document.getElementById('stu-dept-view').classList.remove('hidden'); document.getElementById('stu-class-view').classList.add('hidden'); document.getElementById('stu-list-view').classList.add('hidden'); }
     if (tab === 'attendance') stuMod.fillAttDepts();
     if (tab === 'results') resTchMod.fillRbDepts();
+    if (tab === 'teachers') { resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); }
+    if (tab === 'leave') { resTchMod.renderMySched(); resTchMod.renderMyAttStatus(); }
   }
 
   onAuthStateChanged(auth, async user => {
@@ -94,7 +97,17 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     } catch (err) { toast('ত্রুটি: ' + err.message, true); }
   });
 
-  document.getElementById('notice-form').addEventListener('submit', e => { e.preventDefault(); add('notices', { date: val('not-date'), title: val('not-title'), body: val('not-body') }, e.target, 'not-date'); });
+  document.getElementById('notice-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = document.getElementById('not-pdf').files[0];
+    let pdfData = '', pdfName = '';
+    if (f) {
+      if (f.size > 720 * 1024) { toast('সরাসরি আপলোডের জন্য PDF ৭০০ কেবির কম হতে হবে (অথবা Drive লিংক দিন)', true); return; }
+      pdfData = await readPdfData(f); pdfName = f.name;
+    }
+    await add('notices', { date: val('not-date'), title: val('not-title'), body: val('not-body'), pdfData, pdfName, pdfUrl: val('not-pdf-url') }, e.target, 'not-date');
+  });
+
   document.getElementById('gallery-form').addEventListener('submit', async e => { e.preventDefault(); const f = document.getElementById('gal-photo').files[0]; if (!f) return; const image = await compressPhoto(f, 720); await add('gallery', { title: val('gal-title'), image }, e.target); });
   document.getElementById('account-form').addEventListener('submit', e => { e.preventDefault(); add('accounts', { date:val('acc-date'), title:val('acc-title'), period:val('acc-period'), type:val('acc-type'), amount:Number(val('acc-amount')) }, e.target, 'acc-date'); });
   document.getElementById('hostel-form').addEventListener('submit', e => { e.preventDefault(); add('hostel', { name:val('hos-name'), dakhila:val('hos-dakhila'), room:val('hos-room'), fee:val('hos-fee') }, e.target); });
@@ -110,16 +123,14 @@ export function setupAdmin(reloadPublic, reloadMedia) {
   });
 
   Object.assign(window.app, {
-    _showAdminLoginUI: showAdminLoginUI,
-    _showAdminTabUI: showAdminTabUI,
+    _showAdminLoginUI: showAdminLoginUI, _showAdminTabUI: showAdminTabUI,
     openAdminLogin: () => { window.app.pushNav({ kind: 'adminLogin' }); showAdminLoginUI(); },
     openAdminTab: tab => {
       if (tab === 'admins' && !isSuper) { toast('শুধু সুপার এডমিন দেখতে পারবেন', true); return; }
       if (tab !== 'leave' && tab !== 'admins' && !isSuper && !myPerms.includes(tab)) { toast('আপনার এই বিষয়ের অনুমতি নেই!', true); return; }
       window.app.pushNav({ kind: 'adminTab', tab }); showAdminTabUI(tab);
     },
-    loadAllAdminData,
-    renderAccounts: () => renderAccounts(st, val),
+    loadAllAdminData, renderAccounts: () => renderAccounts(st, val),
     adminLogout: async () => { await signOut(auth); window.app.openPage('home'); toast('লগআউট সম্পন্ন'); },
     editAssistantPerms: id => { const a = st.admins.find(x => x.id === id); if (!a) return; document.getElementById('ast-name').value = a.name || ''; document.getElementById('ast-email').value = a.email || ''; document.getElementById('ast-pass').value = ''; document.querySelectorAll('.ast-perm-chk').forEach(c => c.checked = (a.permissions || []).includes(c.value)); toast('অনুমতি পরিবর্তন করে সেভ চাপুন'); },
     approveAdmission: async id => {
@@ -140,11 +151,12 @@ export function setupAdmin(reloadPublic, reloadMedia) {
 
 async function loadAllAdminData() {
   try {
-    [st.departments, st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.notices, st.gallery, st.attendance, st.leaves, st.templates, st.admins] = await Promise.all([
+    [st.departments, st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.notices, st.gallery, st.attendance, st.leaves, st.templates, st.schedules, st.tchAtt, st.admins] = await Promise.all([
       fetchCol('departments'), fetchCol('students'), fetchCol('teachers'), fetchCol('hostel'), fetchCol('donors'),
       fetchCol('accounts'), fetchCol('admissions'), fetchCol('fee_payments'), fetchCol('online_donations'),
       fetchCol('correction_requests'), fetchCol('results'), fetchCol('messages'), fetchCol('notices'), fetchCol('gallery'),
-      fetchCol('attendance'), fetchCol('teacher_leaves'), fetchCol('exam_templates'), isSuper ? fetchCol('admins') : Promise.resolve([])
+      fetchCol('attendance'), fetchCol('teacher_leaves'), fetchCol('exam_templates'), fetchCol('teacher_schedules'), fetchCol('teacher_attendance'),
+      isSuper ? fetchCol('admins') : Promise.resolve([])
     ]);
     if (st.departments.length === 0 && isSuper) {
       for (const name of ['কিতাব বিভাগ', 'নুরানী বিভাগ', 'নাজেরা বিভাগ', 'হিফজ বিভাগ']) await addDoc(collection(db, 'departments'), { name, classes: [], createdAt: Date.now() });
@@ -153,6 +165,7 @@ async function loadAllAdminData() {
     renderOverview(st, isSuper);
     stuMod.renderDeptCards(); stuMod.renderFilteredStudents(); stuMod.refreshClassIfOpen(); stuMod.renderAttHistory();
     resTchMod.renderTeachers(); resTchMod.renderMyLeaveStatus(); resTchMod.renderResults();
+    resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); resTchMod.renderMySched(); resTchMod.renderMyAttStatus();
     renderOtherAdminTabs(st, isSuper, val);
   } catch (e) { toast('ডাটা লোড ব্যর্থ!', true); }
-        }
+}
