@@ -177,3 +177,7 @@ footer {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+/* Fix homepage hero heading contrast */
+#page-home > div:first-child h2 {
+  color: #ffffff !important;
+}
