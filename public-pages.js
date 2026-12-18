@@ -107,7 +107,7 @@ export const publicPagesHTML = `
         <select id="res-s-type" class="border rounded-xl px-3 py-2.5 text-sm bg-white">
           <option value="">সকল পরীক্ষার ধরন</option><option>১ম সাময়িক পরীক্ষা</option><option>২য় সাময়িক পরীক্ষা</option><option>বার্ষিক পরীক্ষা</option><option>নির্বাচনী পরীক্ষা</option>
         </select>
-        <input id="res-s-class" type="text" placeholder="জামাতের নাম (যেমন: মীযান)" class="border rounded-xl px-3 py-2.5 text-sm" />
+        <select id="res-s-class" class="border rounded-xl px-3 py-2.5 text-sm bg-white"><option value="">সকল জামাত</option></select> type="text" placeholder="জামাতের নাম (যেমন: মীযান)" class="border rounded-xl px-3 py-2.5 text-sm" />
         <input id="res-s-form" type="text" placeholder="ফরম নং / রোল *" class="border rounded-xl px-3 py-2.5 text-sm" />
         <button onclick="app.searchResult()" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl px-4 py-2.5 text-sm">ফলাফল দেখুন</button>
       </div>
@@ -119,7 +119,7 @@ export const publicPagesHTML = `
         <select id="res-m-type" class="border rounded-xl px-3 py-2.5 text-sm bg-white">
           <option value="">সকল পরীক্ষা</option><option>১ম সাময়িক পরীক্ষা</option><option>২য় সাময়িক পরীক্ষা</option><option>বার্ষিক পরীক্ষা</option><option>নির্বাচনী পরীক্ষা</option>
         </select>
-        <input id="res-m-class" type="text" placeholder="জামাতের নাম (খালি রাখলে সব)" class="border rounded-xl px-3 py-2.5 text-sm" />
+        <select id="res-m-class" class="border rounded-xl px-3 py-2.5 text-sm bg-white"><option value="">সকল জামাত</option></select> type="text" placeholder="জামাতের নাম (খালি রাখলে সব)" class="border rounded-xl px-3 py-2.5 text-sm" />
         <button onclick="app.searchMadrasaResult()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl px-4 py-2.5 text-sm">তালিকা দেখুন</button>
       </div>
       <div id="madrasa-result-output"></div>
