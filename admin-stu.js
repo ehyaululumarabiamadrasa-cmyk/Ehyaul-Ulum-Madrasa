@@ -3,11 +3,13 @@ import { initGeoCascade } from "./bd-geo.js";
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupStuAttAndProm } from "./admin-stu-att.js";
 import { showStudentPDF, printStudentPDF } from "./student-pdf.js";
+import { setupIdCard } from "./id-card.js";
 
 export function setupStudentAndAtt(st, ctx) {
   const stuNav = { selDept: null, selClass: '' };
   let stuPhoto = '', editStuPhoto = '';
 
+  setupIdCard(st);
   initGeoCascade('stu-flt-div', 'stu-flt-dist', 'stu-flt-thana', 'সব');
   initGeoCascade('stu-div', 'stu-dist', 'stu-thana');
   initGeoCascade('edit-stu-div', 'edit-stu-dist', 'edit-stu-thana');
@@ -16,14 +18,10 @@ export function setupStudentAndAtt(st, ctx) {
   document.getElementById('stu-flt-dist').addEventListener('change', renderFilteredStudents);
 
   document.getElementById('stu-photo').addEventListener('change', e => {
-    if (e.target.files[0]) openPhotoCropper(e.target.files[0], url => {
-      stuPhoto = url; const p = document.getElementById('stu-photo-prev'); p.src = url; p.classList.remove('hidden'); toast('ছবি ক্রপ হয়েছে!');
-    });
+    if (e.target.files[0]) openPhotoCropper(e.target.files[0], url => { stuPhoto = url; const p = document.getElementById('stu-photo-prev'); p.src = url; p.classList.remove('hidden'); toast('ছবি ক্রপ হয়েছে!'); });
   });
   document.getElementById('edit-stu-photo').addEventListener('change', e => {
-    if (e.target.files[0]) openPhotoCropper(e.target.files[0], url => {
-      editStuPhoto = url; const p = document.getElementById('edit-stu-photo-prev'); p.src = url; p.classList.remove('hidden'); toast('ছবি ক্রপ হয়েছে!');
-    });
+    if (e.target.files[0]) openPhotoCropper(e.target.files[0], url => { editStuPhoto = url; const p = document.getElementById('edit-stu-photo-prev'); p.src = url; p.classList.remove('hidden'); toast('ছবি ক্রপ হয়েছে!'); });
   });
 
   document.getElementById('add-dept-form').addEventListener('submit', async e => {
@@ -45,10 +43,9 @@ export function setupStudentAndAtt(st, ctx) {
     await ctx.add('students', {
       name: ctx.val('stu-name'), father: ctx.val('stu-father'), mother: ctx.val('stu-mother'), dob: ctx.val('stu-dob'),
       dakhila: ctx.val('stu-dakhila'), roll: ctx.val('stu-roll'), academicYear: ctx.val('stu-year') || '২০২৬',
-      admissionDate: ctx.val('stu-adm-date') || today(), monthlyFee: ctx.val('stu-fee'), nidOrBirth: ctx.val('stu-nid'),
-      phone: ctx.val('stu-phone'), residenceType: ctx.val('stu-res'), studentType: sType,
-      geoDiv: ctx.val('stu-div'), geoDist: ctx.val('stu-dist'), geoThana: ctx.val('stu-thana'),
-      postOffice: ctx.val('stu-po'), village: ctx.val('stu-vill'),
+      admissionDate: ctx.val('stu-adm-date') || today(), monthlyFee: ctx.val('stu-fee'), bloodGroup: ctx.val('stu-blood'),
+      nidOrBirth: ctx.val('stu-nid'), phone: ctx.val('stu-phone'), residenceType: ctx.val('stu-res'), studentType: sType,
+      geoDiv: ctx.val('stu-div'), geoDist: ctx.val('stu-dist'), geoThana: ctx.val('stu-thana'), postOffice: ctx.val('stu-po'), village: ctx.val('stu-vill'),
       permAddr: `${ctx.val('stu-vill')}, ${ctx.val('stu-po')}, ${ctx.val('stu-thana')}, ${ctx.val('stu-dist')}`,
       presAddr: `${ctx.val('stu-vill')}, ${ctx.val('stu-thana')}, ${ctx.val('stu-dist')}`,
       deptName: stuNav.selDept?.name || '', className: stuNav.selClass, photo: stuPhoto
@@ -63,11 +60,10 @@ export function setupStudentAndAtt(st, ctx) {
     const upd = {
       name: ctx.val('edit-stu-name'), father: ctx.val('edit-stu-father'), mother: ctx.val('edit-stu-mother'), dob: ctx.val('edit-stu-dob'),
       dakhila: ctx.val('edit-stu-dakhila'), roll: ctx.val('edit-stu-roll'), academicYear: ctx.val('edit-stu-year') || '২০২৬',
-      admissionDate: ctx.val('edit-stu-adm-date'), monthlyFee: ctx.val('edit-stu-fee'), nidOrBirth: ctx.val('edit-stu-nid'),
-      deptName: ctx.val('edit-stu-dept'), className: ctx.val('edit-stu-class'), phone: ctx.val('edit-stu-phone'),
-      geoDiv: ctx.val('edit-stu-div'), geoDist: ctx.val('edit-stu-dist'), geoThana: ctx.val('edit-stu-thana'),
-      postOffice: ctx.val('edit-stu-po'), village: ctx.val('edit-stu-vill'),
-      residenceType: ctx.val('edit-stu-res'), studentType: ctx.val('edit-stu-type'),
+      admissionDate: ctx.val('edit-stu-adm-date'), monthlyFee: ctx.val('edit-stu-fee'), bloodGroup: ctx.val('edit-stu-blood'),
+      nidOrBirth: ctx.val('edit-stu-nid'), deptName: ctx.val('edit-stu-dept'), className: ctx.val('edit-stu-class'),
+      phone: ctx.val('edit-stu-phone'), geoDiv: ctx.val('edit-stu-div'), geoDist: ctx.val('edit-stu-dist'), geoThana: ctx.val('edit-stu-thana'),
+      postOffice: ctx.val('edit-stu-po'), village: ctx.val('edit-stu-vill'), residenceType: ctx.val('edit-stu-res'), studentType: ctx.val('edit-stu-type'),
       presAddr: `${ctx.val('edit-stu-vill')}, ${ctx.val('edit-stu-thana')}, ${ctx.val('edit-stu-dist')}`
     };
     if (editStuPhoto) upd.photo = editStuPhoto;
@@ -106,10 +102,10 @@ export function setupStudentAndAtt(st, ctx) {
 
   function stuRowHTML(s) {
     return `<tr class="border-b"><td class="p-2 flex items-center gap-2">${s.photo ? `<img src="${s.photo}" class="w-10 h-11 object-cover rounded border" />` : ''}<div>ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || 'নেই')}</div></td>
-      <td class="p-2"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}<br><span class="text-slate-500">জন্ম: ${esc(s.dob || '-')}</span></td>
-      <td class="p-2">${esc(s.deptName || '')} (${esc(s.className)})<br><span class="text-slate-600">${esc(s.village || '')}, ${esc(s.geoThana || '')}, ${esc(s.geoDist || '')}</span><br><span class="text-[11px] text-blue-700">বর্ষ: ${esc(s.academicYear || '২০২৬')} | ভর্তি: ${esc(s.admissionDate || '-')}</span></td>
-      <td class="p-2">${esc(s.phone)}<br><b class="text-emerald-800">বেতন: ${esc(s.monthlyFee || '-')}</b> • ${esc(s.residenceType || '')}</td>
-      <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.openStudentPDF('${s.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-bold">📄 PDF</button><button onclick="app.openPromote('${s.id}')" class="bg-purple-100 text-purple-800 px-2 py-1 rounded">প্রমোশন</button><button onclick="app.editStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডিট</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
+      <td class="p-2"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}<br><span class="text-slate-500">জন্ম: ${esc(s.dob || '-')} ${s.bloodGroup ? `• <b class="text-red-700">${esc(s.bloodGroup)}</b>` : ''}</span></td>
+      <td class="p-2">${esc(s.deptName || '')} (${esc(s.className)})<br><span class="text-slate-600">${esc(s.village || '')}, ${esc(s.geoThana || '')}, ${esc(s.geoDist || '')}</span><br><span class="text-[11px] text-blue-700">বর্ষ: ${esc(s.academicYear || '২০২৬')}</span></td>
+      <td class="p-2">${esc(s.phone)}<br><b class="text-emerald-800">বেতন: ${esc(s.monthlyFee || '-')}</b></td>
+      <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.openIdCard('${s.id}')" class="bg-amber-100 text-amber-900 px-2 py-1 rounded font-bold">🪪 ID কার্ড</button><button onclick="app.openStudentPDF('${s.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-bold">📄 PDF</button><button onclick="app.openPromote('${s.id}')" class="bg-purple-100 text-purple-800 px-2 py-1 rounded">প্রমোশন</button><button onclick="app.editStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডিট</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
   }
 
   function renderClassStudents() {
@@ -131,6 +127,7 @@ export function setupStudentAndAtt(st, ctx) {
 
   Object.assign(window.app, {
     renderFilteredStudents,
+    openBulkIDCards: () => window.app.printClassIdCards(stuNav.selDept?.name || '', stuNav.selClass),
     openStudentPDF: id => showStudentPDF(st.students.find(x => x.id === id)),
     printStudentPDF,
     _showDeptUI: id => showClassListUI(id), _showClassUI: (deptId, cls) => showClassStudentsUI(deptId, cls),
@@ -143,11 +140,11 @@ export function setupStudentAndAtt(st, ctx) {
       editStuPhoto = '';
       ['id','name','father','mother','dob','dakhila','roll'].forEach(k => document.getElementById('edit-stu-'+k).value = s[k] || '');
       document.getElementById('edit-stu-year').value = s.academicYear || '২০২৬'; document.getElementById('edit-stu-adm-date').value = s.admissionDate || '';
-      document.getElementById('edit-stu-fee').value = s.monthlyFee || ''; document.getElementById('edit-stu-nid').value = s.nidOrBirth || '';
-      document.getElementById('edit-stu-dept').value = s.deptName || ''; document.getElementById('edit-stu-class').value = s.className || '';
-      document.getElementById('edit-stu-phone').value = s.phone || ''; document.getElementById('edit-stu-po').value = s.postOffice || '';
-      document.getElementById('edit-stu-vill').value = s.village || ''; document.getElementById('edit-stu-res').value = s.residenceType || 'আবাসিক';
-      document.getElementById('edit-stu-type').value = s.studentType || 'নতুন ছাত্র';
+      document.getElementById('edit-stu-fee').value = s.monthlyFee || ''; document.getElementById('edit-stu-blood').value = s.bloodGroup || '';
+      document.getElementById('edit-stu-nid').value = s.nidOrBirth || ''; document.getElementById('edit-stu-dept').value = s.deptName || '';
+      document.getElementById('edit-stu-class').value = s.className || ''; document.getElementById('edit-stu-phone').value = s.phone || '';
+      document.getElementById('edit-stu-po').value = s.postOffice || ''; document.getElementById('edit-stu-vill').value = s.village || '';
+      document.getElementById('edit-stu-res').value = s.residenceType || 'আবাসিক'; document.getElementById('edit-stu-type').value = s.studentType || 'নতুন ছাত্র';
       const prev = document.getElementById('edit-stu-photo-prev');
       if (s.photo) { prev.src = s.photo; prev.classList.remove('hidden'); } else prev.classList.add('hidden');
       initGeoCascade('edit-stu-div', 'edit-stu-dist', 'edit-stu-thana');
