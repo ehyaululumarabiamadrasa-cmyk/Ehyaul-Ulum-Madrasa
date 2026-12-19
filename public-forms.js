@@ -2,8 +2,11 @@ import { db, esc, fmt, today, toast, fetchCol, compressPhoto } from "./fb.js";
 import { collection, doc, addDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 let payNums = { bkash: '', nagad: '', rocket: '' }, admPhotoData = '', galleryCache = [];
+let principalSign = '', publicSettings = {};
 export const getPayNums = () => payNums;
 export const getGalleryCache = () => galleryCache;
+export const getPrincipalSign = () => principalSign;
+export const getPublicSettings = () => publicSettings;
 
 export async function loadPublicSettings() {
   try {
@@ -15,6 +18,15 @@ export async function loadPublicSettings() {
     ['res-s-class', 'res-m-class'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = clsOpts; });
 
     const d = snap.exists() ? snap.data() : {};
+    publicSettings = d;
+    principalSign = d.principalSign || '';
+    const signPrev = document.getElementById('set-sign-preview');
+    const signEmpty = document.getElementById('set-sign-empty');
+    if (signPrev && signEmpty) {
+      if (principalSign) { signPrev.src = principalSign; signPrev.classList.remove('hidden'); signEmpty.classList.add('hidden'); }
+      else { signPrev.src = ''; signPrev.classList.add('hidden'); signEmpty.classList.remove('hidden'); }
+    }
+
     payNums = { bkash: d.bkash || 'যোগ করা হয়নি', nagad: d.nagad || 'যোগ করা হয়নি', rocket: d.rocket || 'যোগ করা হয়নি' };
     document.querySelectorAll('.pay-bkash').forEach(el => el.textContent = payNums.bkash);
     document.querySelectorAll('.pay-nagad').forEach(el => el.textContent = payNums.nagad);
