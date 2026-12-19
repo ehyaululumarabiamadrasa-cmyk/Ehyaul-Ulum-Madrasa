@@ -3,13 +3,11 @@ import { initGeoCascade } from "./bd-geo.js";
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupStuAttAndProm } from "./admin-stu-att.js";
 import { showStudentPDF, printStudentPDF } from "./student-pdf.js";
-import { setupIdCard } from "./id-card.js";
 
 export function setupStudentAndAtt(st, ctx) {
   const stuNav = { selDept: null, selClass: '' };
   let stuPhoto = '', editStuPhoto = '';
 
-  setupIdCard(st);
   initGeoCascade('stu-flt-div', 'stu-flt-dist', 'stu-flt-thana', 'সব');
   initGeoCascade('stu-div', 'stu-dist', 'stu-thana');
   initGeoCascade('edit-stu-div', 'edit-stu-dist', 'edit-stu-thana');
