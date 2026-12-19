@@ -36,7 +36,7 @@ export function setupStudentAndAtt(st, ctx) {
       name: ctx.val('stu-name'), father: ctx.val('stu-father'), mother: ctx.val('stu-mother'),
       dakhila: ctx.val('stu-dakhila'), roll: ctx.val('stu-roll'), academicYear: ctx.val('stu-year') || '২০২৬',
       admissionDate: ctx.val('stu-adm-date') || today(), nidOrBirth: ctx.val('stu-nid'), phone: ctx.val('stu-phone'),
-      residenceType: ctx.val('stu-res'), studentType: sType,
+      bloodGroup: ctx.val('stu-blood'), residenceType: ctx.val('stu-res'), studentType: sType,
       geoDiv: ctx.val('stu-div'), geoDist: ctx.val('stu-dist'), geoThana: ctx.val('stu-thana'),
       postOffice: ctx.val('stu-po'), village: ctx.val('stu-vill'),
       permAddr: `${ctx.val('stu-vill')}, ${ctx.val('stu-po')}, ${ctx.val('stu-thana')}, ${ctx.val('stu-dist')}`,
@@ -54,6 +54,7 @@ export function setupStudentAndAtt(st, ctx) {
       dakhila: ctx.val('edit-stu-dakhila'), roll: ctx.val('edit-stu-roll'), academicYear: ctx.val('edit-stu-year') || '২০২৬',
       admissionDate: ctx.val('edit-stu-adm-date'), nidOrBirth: ctx.val('edit-stu-nid'),
       deptName: ctx.val('edit-stu-dept'), className: ctx.val('edit-stu-class'), phone: ctx.val('edit-stu-phone'),
+      bloodGroup: ctx.val('edit-stu-blood'),
       geoDiv: ctx.val('edit-stu-div'), geoDist: ctx.val('edit-stu-dist'), geoThana: ctx.val('edit-stu-thana'),
       postOffice: ctx.val('edit-stu-po'), village: ctx.val('edit-stu-vill'),
       residenceType: ctx.val('edit-stu-res'), studentType: ctx.val('edit-stu-type'),
@@ -96,9 +97,9 @@ export function setupStudentAndAtt(st, ctx) {
   function stuRowHTML(s) {
     return `<tr class="border-b"><td class="p-2 flex items-center gap-2">${s.photo ? `<img src="${s.photo}" class="w-10 h-11 object-cover rounded border" />` : ''}<div>ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || 'নেই')}</div></td>
       <td class="p-2"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}<br><span class="text-slate-500">মাতা: ${esc(s.mother || '-')}</span></td>
-      <td class="p-2">${esc(s.deptName || '')} (${esc(s.className)})<br><span class="text-slate-600">${esc(s.village || '')}, ${esc(s.geoThana || '')}, ${esc(s.geoDist || '')}</span><br><span class="text-[11px] text-blue-700">বর্ষ: ${esc(s.academicYear || '২০২৬')} | ভর্তি: ${esc(s.admissionDate || '-')}</span></td>
+      <td class="p-2">${esc(s.deptName || '')} (${esc(s.className)})<br><span class="text-slate-600">${esc(s.village || '')}, ${esc(s.geoThana || '')}, ${esc(s.geoDist || '')}</span><br><span class="text-[11px] text-blue-700">বর্ষ: ${esc(s.academicYear || '২০২৬')} | রক্ত: ${esc(s.bloodGroup || '-')}</span></td>
       <td class="p-2">${esc(s.phone)}<br><span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800">${esc(s.residenceType || '')}</span> • ${esc(s.studentType || '')}</td>
-      <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.openPromote('${s.id}')" class="bg-purple-100 text-purple-800 px-2 py-1 rounded">প্রমোশন</button><button onclick="app.editStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডিট</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
+      <td class="p-2 space-x-1 whitespace-nowrap"><button type="button" onclick="app.openIdCard('${s.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-semibold">🪪 আইডি কার্ড</button><button onclick="app.openPromote('${s.id}')" class="bg-purple-100 text-purple-800 px-2 py-1 rounded">প্রমোশন</button><button onclick="app.editStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডিট</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
   }
 
   function renderClassStudents() {
@@ -120,6 +121,7 @@ export function setupStudentAndAtt(st, ctx) {
 
   Object.assign(window.app, {
     renderFilteredStudents,
+    printCurrentClassIdCards: () => window.app.printClassIdCards(stuNav.selDept?.name || '', stuNav.selClass),
     _showDeptUI: id => showClassListUI(id), _showClassUI: (deptId, cls) => showClassStudentsUI(deptId, cls),
     showDeptList: () => { window.app.pushNav({ kind: 'adminTab', tab: 'students' }); showDeptUI(); },
     selectDept: id => { window.app.pushNav({ kind: 'dept', id }); showClassListUI(id); },
@@ -131,6 +133,7 @@ export function setupStudentAndAtt(st, ctx) {
       document.getElementById('edit-stu-year').value = s.academicYear || '২০২৬'; document.getElementById('edit-stu-adm-date').value = s.admissionDate || '';
       document.getElementById('edit-stu-nid').value = s.nidOrBirth || ''; document.getElementById('edit-stu-dept').value = s.deptName || '';
       document.getElementById('edit-stu-class').value = s.className || ''; document.getElementById('edit-stu-phone').value = s.phone || '';
+      document.getElementById('edit-stu-blood').value = s.bloodGroup || '';
       document.getElementById('edit-stu-po').value = s.postOffice || ''; document.getElementById('edit-stu-vill').value = s.village || '';
       document.getElementById('edit-stu-res').value = s.residenceType || 'আবাসিক'; document.getElementById('edit-stu-type').value = s.studentType || 'নতুন ছাত্র';
       initGeoCascade('edit-stu-div', 'edit-stu-dist', 'edit-stu-thana');
