@@ -47,7 +47,10 @@ export const adminStudentsHTML = `
           <button onclick="app.backToClasses()" class="bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-lg text-xs font-bold">← জামাত সমূহ</button>
           <h3 id="sel-class-title" class="font-bold text-base md:text-lg text-emerald-800"></h3>
         </div>
-        <button onclick="app.openBulkPromote()" class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🎓 পুরো জামাত প্রমোশন দিন</button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="app.printCurrentClassIdCards()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🪪 পুরো জামাতের আইডি কার্ড প্রিন্ট</button>
+          <button onclick="app.openBulkPromote()" class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🎓 পুরো জামাত প্রমোশন দিন</button>
+        </div>
       </div>
 
       <form id="student-form" class="bg-slate-50 p-4 rounded-xl border space-y-3 text-xs">
@@ -62,6 +65,7 @@ export const adminStudentsHTML = `
           <div><label class="text-[10px] text-slate-500">ভর্তির তারিখ *</label><input id="stu-adm-date" required type="date" class="w-full border rounded-lg px-2 py-1.5 bg-white" /></div>
           <input id="stu-nid" required type="text" placeholder="জন্ম নিবন্ধন / এনআইডি *" class="border rounded-lg px-2.5 py-2 bg-white" />
           <input id="stu-phone" required type="tel" placeholder="অভিভাবকের মোবাইল *" class="border rounded-lg px-2.5 py-2 bg-white" />
+          <select id="stu-blood" class="border rounded-lg px-2.5 py-2 bg-white"><option value="">রক্তের গ্রুপ (ঐচ্ছিক)</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
           <select id="stu-res" class="border rounded-lg px-2.5 py-2 bg-white"><option>আবাসিক</option><option>অনাবাসিক</option><option>ডে কেয়ার</option></select>
           <select id="stu-div" required class="border rounded-lg px-2.5 py-2 bg-white"></select>
           <select id="stu-dist" required class="border rounded-lg px-2.5 py-2 bg-white"></select>
@@ -113,6 +117,7 @@ export const adminStudentsHTML = `
         <div><label>বিভাগ (মাদ্রাসা)</label><input id="edit-stu-dept" class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>জামাত / শ্রেণি</label><input id="edit-stu-class" required class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>মোবাইল</label><input id="edit-stu-phone" required class="w-full border rounded-lg px-2 py-1.5" /></div>
+        <div><label>রক্তের গ্রুপ</label><select id="edit-stu-blood" class="w-full border rounded-lg px-2 py-1.5 bg-white"><option value="">নির্বাচন করুন</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
         <div><label>বিভাগ (ঠিকানা)</label><select id="edit-stu-div" class="w-full border rounded-lg px-2 py-1.5 bg-white"></select></div>
         <div><label>জেলা</label><select id="edit-stu-dist" class="w-full border rounded-lg px-2 py-1.5 bg-white"></select></div>
         <div><label>থানা</label><select id="edit-stu-thana" class="w-full border rounded-lg px-2 py-1.5 bg-white"></select></div>
