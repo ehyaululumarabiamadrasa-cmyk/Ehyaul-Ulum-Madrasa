@@ -64,11 +64,8 @@ export const adminHTML = `
           <input id="not-title" required type="text" placeholder="বিজ্ঞপ্তির শিরোনাম *" class="border rounded-lg px-2.5 py-2 md:col-span-2 bg-white" />
           <button type="submit" class="bg-emerald-700 text-white px-3 py-2 rounded-lg font-bold">প্রকাশ করুন</button>
           <textarea id="not-body" required rows="2" placeholder="বিজ্ঞপ্তির বিস্তারিত... *" class="border rounded-lg px-2.5 py-2 md:col-span-4 bg-white"></textarea>
-          <div class="md:col-span-2 flex items-center gap-2 bg-white border rounded-lg px-2 py-1.5">
-            <span class="text-slate-600 whitespace-nowrap font-semibold">PDF ফাইল (৭০০ কেবির কম):</span>
-            <input id="not-pdf" type="file" accept="application/pdf" class="text-xs w-full" />
-          </div>
-          <input id="not-pdf-url" type="url" placeholder="অথবা বড় PDF-এর Google Drive লিংক (ঐচ্ছিক)" class="border rounded-lg px-2.5 py-2 md:col-span-2 bg-white" />
+          <div class="md:col-span-2 flex items-center gap-2 bg-white border rounded-lg px-2 py-1.5"><span class="text-slate-600 whitespace-nowrap font-semibold">PDF (৭০০ কেবি-র কম):</span><input id="not-pdf" type="file" accept="application/pdf" class="text-xs w-full" /></div>
+          <input id="not-pdf-url" type="url" placeholder="অথবা বড় PDF-এর Drive লিংক (ঐচ্ছিক)" class="border rounded-lg px-2.5 py-2 md:col-span-2 bg-white" />
         </form>
         <div id="not-list-body" class="space-y-2 text-xs"></div>
       </div>
@@ -93,37 +90,17 @@ export const adminHTML = `
     <div id="tab-messages" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3"><h3 class="font-bold text-emerald-800">বার্তাসমূহ</h3><div id="msg-list-body" class="space-y-2"></div></div>
     <div id="tab-admins" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-4"><h3 class="font-bold text-lg text-blue-900">🔑 সহকারী এডমিন ও বিস্তারিত অনুমতি (সুপার এডমিন)</h3><form id="assistant-form" class="bg-blue-50 p-4 rounded-xl border border-blue-200 space-y-3 text-xs"><div class="grid md:grid-cols-3 gap-2"><input id="ast-name" required type="text" placeholder="নাম *" class="border rounded-lg px-2.5 py-2 bg-white" /><input id="ast-email" required type="email" placeholder="ইমেইল *" class="border rounded-lg px-2.5 py-2 bg-white" /><input id="ast-pass" type="password" minlength="6" placeholder="পাসওয়ার্ড (নতুন হলে দিন)" class="border rounded-lg px-2.5 py-2 bg-white" /></div><div class="bg-white p-3 rounded-xl border space-y-2"><p class="font-bold text-slate-700">তিনি কোন কোন বিষয় দেখতে পাবেন টিক দিন:</p><div id="ast-perm-boxes" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2"></div></div><button type="submit" class="bg-blue-700 text-white px-5 py-2 rounded-xl font-bold">সহকারী এডমিন সেভ করুন</button></form><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">নাম ও ইমেইল</th><th class="p-2">অনুমোদিত বিষয়</th><th class="p-2">অবস্থা</th><th class="p-2">অ্যাকশন</th></tr></thead><tbody id="ast-list-body"></tbody></table></div></div>
     <div id="tab-settings" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
-      <h3 class="font-bold text-emerald-800">সেটিংস ও পেমেন্ট নম্বর</h3>
+      <h3 class="font-bold text-emerald-800">সেটিংস, পেমেন্ট নম্বর ও প্রিন্সিপালের স্বাক্ষর</h3>
       <form id="settings-form" class="space-y-2.5 text-xs md:text-sm">
-        <div class="grid md:grid-cols-4 gap-2">
-          <input id="set-bkash" type="text" placeholder="বিকাশ নম্বর" class="border rounded-xl px-3 py-2" />
-          <input id="set-nagad" type="text" placeholder="নগদ নম্বর" class="border rounded-xl px-3 py-2" />
-          <input id="set-rocket" type="text" placeholder="রকেট নম্বর" class="border rounded-xl px-3 py-2" />
-          <input id="set-paylink" type="url" placeholder="পেমেন্ট লিংক" class="border rounded-xl px-3 py-2" />
-        </div>
-        <div class="grid md:grid-cols-3 gap-2">
-          <input id="set-address" type="text" placeholder="ঠিকানা" class="border rounded-xl px-3 py-2" />
-          <input id="set-phone" type="text" placeholder="মোবাইল" class="border rounded-xl px-3 py-2" />
-          <input id="set-email" type="email" placeholder="ইমেইল" class="border rounded-xl px-3 py-2" />
-        </div>
-        <div class="grid md:grid-cols-2 gap-2">
-          <input id="set-fb" type="url" placeholder="ফেসবুক লিংক" class="border rounded-xl px-3 py-2" />
-          <input id="set-wa" type="text" placeholder="হোয়াটসঅ্যাপ (880...)" class="border rounded-xl px-3 py-2" />
+        <div class="grid md:grid-cols-4 gap-2"><input id="set-bkash" type="text" placeholder="বিকাশ নম্বর" class="border rounded-xl px-3 py-2" /><input id="set-nagad" type="text" placeholder="নগদ নম্বর" class="border rounded-xl px-3 py-2" /><input id="set-rocket" type="text" placeholder="রকেট নম্বর" class="border rounded-xl px-3 py-2" /><input id="set-paylink" type="url" placeholder="পেমেন্ট লিংক" class="border rounded-xl px-3 py-2" /></div>
+        <div class="grid md:grid-cols-3 gap-2"><input id="set-address" type="text" placeholder="ঠিকানা" class="border rounded-xl px-3 py-2" /><input id="set-phone" type="text" placeholder="মোবাইল" class="border rounded-xl px-3 py-2" /><input id="set-email" type="email" placeholder="ইমেইল" class="border rounded-xl px-3 py-2" /></div>
+        <div class="grid md:grid-cols-2 gap-2"><input id="set-fb" type="url" placeholder="ফেসবুক লিংক" class="border rounded-xl px-3 py-2" /><input id="set-wa" type="text" placeholder="হোয়াটসঅ্যাপ (880...)" class="border rounded-xl px-3 py-2" /></div>
+        <div class="bg-slate-50 p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3"><img id="set-sign-preview" class="h-12 object-contain hidden border rounded bg-white p-1" /><span id="set-sign-empty" class="text-xs text-slate-500">প্রিন্সিপালের স্বাক্ষরের ছবি আপলোড (ঐচ্ছিক):</span></div>
+          <div class="flex items-center gap-2"><input id="set-sign-file" type="file" accept="image/*" class="text-xs" /><button type="button" onclick="app.clearPrincipalSign()" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg text-xs font-bold">স্বাক্ষর মুছুন</button></div>
         </div>
         <textarea id="set-about" rows="2" placeholder="মাদ্রাসা সম্পর্কে" class="w-full border rounded-xl px-3 py-2"></textarea>
-        <div class="grid md:grid-cols-2 gap-2">
-          <textarea id="set-departments" rows="3" placeholder="বিভাগসমূহ" class="border rounded-xl px-3 py-2"></textarea>
-          <textarea id="set-committee" rows="3" placeholder="পরিচালনা কমিটি" class="border rounded-xl px-3 py-2"></textarea>
-        </div>
-        <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl space-y-2">
-          <p class="font-bold text-emerald-900 text-xs">✍️ প্রিন্সিপালের স্বাক্ষরের ছবি (আইডি কার্ডে ব্যবহারের জন্য):</p>
-          <div class="flex flex-wrap items-center gap-3">
-            <input id="set-sign-file" type="file" accept="image/*" class="text-xs bg-white border rounded-lg px-2 py-1.5" />
-            <img id="set-sign-preview" alt="স্বাক্ষর প্রিভিউ" class="hidden h-12 object-contain border rounded-lg bg-white p-1" />
-            <span id="set-sign-empty" class="text-xs text-slate-500">কোনো স্বাক্ষর আপলোড করা হয়নি</span>
-            <button type="button" onclick="app.clearPrincipalSign()" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg text-xs font-bold">স্বাক্ষর মুছুন</button>
-          </div>
-        </div>
+        <div class="grid md:grid-cols-2 gap-2"><textarea id="set-departments" rows="3" placeholder="বিভাগসমূহ" class="border rounded-xl px-3 py-2"></textarea><textarea id="set-committee" rows="3" placeholder="পরিচালনা কমিটি" class="border rounded-xl px-3 py-2"></textarea></div>
         <button type="submit" class="bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl">সেটিংস সেভ করুন</button>
       </form>
     </div>
