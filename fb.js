@@ -49,7 +49,7 @@ export function compressPhoto(file, maxW = 240) {
         const canvas = document.createElement('canvas'), scale = Math.min(1, maxW / img.width);
         canvas.width = img.width * scale; canvas.height = img.height * scale;
         canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.75));
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
       };
       img.onerror = reject; img.src = e.target.result;
     };
@@ -58,30 +58,62 @@ export function compressPhoto(file, maxW = 240) {
 }
 
 let cropInst = null, cropCb = null;
-export function openPhotoCropper(file, callback) {
+
+function ensureCropperLib() {
+  if (window.Cropper) return Promise.resolve(true);
+  if (!document.querySelector('link[href*="cropper"]')) {
+    const lk = document.createElement('link');
+    lk.rel = 'stylesheet';
+    lk.href = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.css';
+    document.head.appendChild(lk);
+  }
+  return new Promise(res => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/cropperjs@1.6.2/dist/cropper.min.js';
+    sc.onload = () => res(!!window.Cropper);
+    sc.onerror = () => res(false);
+    document.head.appendChild(sc);
+  });
+}
+
+function bindCropActions() {
+  window.app = window.app || {};
+  window.app._cropRatio = r => cropInst && cropInst.setAspectRatio(r);
+  window.app._cropRot = d => cropInst && cropInst.rotate(d);
+  window.app._cropClose = () => {
+    document.getElementById('crop-modal')?.classList.add('hidden');
+    if (cropInst) { cropInst.destroy(); cropInst = null; }
+  };
+  window.app._cropSave = () => {
+    if (!cropInst || !cropCb) return;
+    const canvas = cropInst.getCroppedCanvas({ maxWidth: 400, maxHeight: 500, fillColor: '#ffffff' });
+    if (canvas) cropCb(canvas.toDataURL('image/jpeg', 0.82));
+    window.app._cropClose();
+  };
+}
+
+export async function openPhotoCropper(file, callback) {
   if (!file) return;
-  if (!window.Cropper) { compressPhoto(file, 260).then(callback); return; }
+  bindCropActions();
+  const ok = await ensureCropperLib();
+  if (!ok || !document.getElementById('crop-modal')) {
+    compressPhoto(file, 260).then(callback);
+    return;
+  }
   cropCb = callback;
   const reader = new FileReader();
   reader.onload = e => {
+    const modal = document.getElementById('crop-modal');
     const img = document.getElementById('crop-target-img');
+    if (cropInst) { cropInst.destroy(); cropInst = null; }
+    img.onload = () => {
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        if (cropInst) cropInst.destroy();
+        cropInst = new window.Cropper(img, { aspectRatio: 0.8, viewMode: 1, autoCropArea: 0.9, responsive: true });
+      }, 60);
+    };
     img.src = e.target.result;
-    document.getElementById('crop-modal').classList.remove('hidden');
-    if (cropInst) cropInst.destroy();
-    cropInst = new window.Cropper(img, { aspectRatio: 0.8, viewMode: 1, autoCropArea: 0.9 });
   };
   reader.readAsDataURL(file);
 }
-
-setTimeout(() => {
-  if (!window.app) return;
-  window.app._cropRatio = r => cropInst && cropInst.setAspectRatio(r);
-  window.app._cropRot = d => cropInst && cropInst.rotate(d);
-  window.app._cropClose = () => { document.getElementById('crop-modal').classList.add('hidden'); if (cropInst) { cropInst.destroy(); cropInst = null; } };
-  window.app._cropSave = () => {
-    if (!cropInst || !cropCb) return;
-    const dataUrl = cropInst.getCroppedCanvas({ width: 300, maxWidth: 400, maxHeight: 480 }).toDataURL('image/jpeg', 0.78);
-    cropCb(dataUrl);
-    window.app._cropClose();
-  };
-}, 300);
