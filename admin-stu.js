@@ -2,24 +2,21 @@ import { db, esc, fmt, today, toast, openPhotoCropper } from "./fb.js";
 import { initGeoCascade } from "./bd-geo.js";
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupStuAttAndProm } from "./admin-stu-att.js";
+import { setupStudentEdit } from "./admin-stu-edit.js";
 import { showStudentPDF, printStudentPDF } from "./student-pdf.js";
 
 export function setupStudentAndAtt(st, ctx) {
   const stuNav = { selDept: null, selClass: '' };
-  let stuPhoto = '', editStuPhoto = '';
+  let stuPhoto = '';
 
   initGeoCascade('stu-flt-div', 'stu-flt-dist', 'stu-flt-thana', 'সব');
   initGeoCascade('stu-div', 'stu-dist', 'stu-thana');
-  initGeoCascade('edit-stu-div', 'edit-stu-dist', 'edit-stu-thana');
   document.getElementById('stu-adm-date').value = today();
   document.getElementById('stu-flt-div').addEventListener('change', renderFilteredStudents);
   document.getElementById('stu-flt-dist').addEventListener('change', renderFilteredStudents);
 
   document.getElementById('stu-photo').addEventListener('change', e => {
     if (e.target.files[0]) openPhotoCropper(e.target.files[0], url => { stuPhoto = url; const p = document.getElementById('stu-photo-prev'); p.src = url; p.classList.remove('hidden'); toast('ছবি ক্রপ হয়েছে!'); });
-  });
-  document.getElementById('edit-stu-photo').addEventListener('change', e => {
-    if (e.target.files[0]) openPhotoCropper(e.target.files[0], url => { editStuPhoto = url; const p = document.getElementById('edit-stu-photo-prev'); p.src = url; p.classList.remove('hidden'); toast('ছবি ক্রপ হয়েছে!'); });
   });
 
   document.getElementById('add-dept-form').addEventListener('submit', async e => {
@@ -51,23 +48,6 @@ export function setupStudentAndAtt(st, ctx) {
     stuPhoto = ''; document.getElementById('stu-photo-prev').classList.add('hidden');
     document.getElementById('stu-year').value = '২০২৬'; document.getElementById('stu-adm-date').value = today();
     initGeoCascade('stu-div', 'stu-dist', 'stu-thana');
-  });
-
-  document.getElementById('student-edit-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const upd = {
-      name: ctx.val('edit-stu-name'), father: ctx.val('edit-stu-father'), mother: ctx.val('edit-stu-mother'), dob: ctx.val('edit-stu-dob'),
-      dakhila: ctx.val('edit-stu-dakhila'), roll: ctx.val('edit-stu-roll'), academicYear: ctx.val('edit-stu-year') || '২০২৬',
-      admissionDate: ctx.val('edit-stu-adm-date'), monthlyFee: ctx.val('edit-stu-fee'), bloodGroup: ctx.val('edit-stu-blood'),
-      nidOrBirth: ctx.val('edit-stu-nid'), deptName: ctx.val('edit-stu-dept'), className: ctx.val('edit-stu-class'),
-      phone: ctx.val('edit-stu-phone'), geoDiv: ctx.val('edit-stu-div'), geoDist: ctx.val('edit-stu-dist'), geoThana: ctx.val('edit-stu-thana'),
-      postOffice: ctx.val('edit-stu-po'), village: ctx.val('edit-stu-vill'), residenceType: ctx.val('edit-stu-res'), studentType: ctx.val('edit-stu-type'),
-      presAddr: `${ctx.val('edit-stu-vill')}, ${ctx.val('edit-stu-thana')}, ${ctx.val('edit-stu-dist')}`
-    };
-    if (editStuPhoto) upd.photo = editStuPhoto;
-    await updateDoc(doc(db, 'students', ctx.val('edit-stu-id')), upd);
-    editStuPhoto = ''; document.getElementById('student-edit-modal').classList.add('hidden');
-    toast('সংশোধিত হয়েছে!'); ctx.loadAll();
   });
 
   function showDeptUI() { document.getElementById('stu-dept-view').classList.remove('hidden'); document.getElementById('stu-class-view').classList.add('hidden'); document.getElementById('stu-list-view').classList.add('hidden'); }
@@ -122,6 +102,7 @@ export function setupStudentAndAtt(st, ctx) {
   }
 
   const attProm = setupStuAttAndProm(st, ctx, stuNav, renderClassCards);
+  setupStudentEdit(st, ctx);
 
   Object.assign(window.app, {
     renderFilteredStudents,
@@ -132,25 +113,7 @@ export function setupStudentAndAtt(st, ctx) {
     showDeptList: () => { window.app.pushNav({ kind: 'adminTab', tab: 'students' }); showDeptUI(); },
     selectDept: id => { window.app.pushNav({ kind: 'dept', id }); showClassListUI(id); },
     backToClasses: () => { if (stuNav.selDept) window.app.selectDept(stuNav.selDept.id); else window.app.showDeptList(); },
-    selectClass: cls => { if (!stuNav.selDept) return; window.app.pushNav({ kind: 'class', deptId: stuNav.selDept.id, cls }); showClassStudentsUI(stuNav.selDept.id, cls); },
-    editStudent: id => {
-      const s = st.students.find(x => x.id === id); if (!s) return;
-      editStuPhoto = '';
-      ['id','name','father','mother','dob','dakhila','roll'].forEach(k => document.getElementById('edit-stu-'+k).value = s[k] || '');
-      document.getElementById('edit-stu-year').value = s.academicYear || '২০২৬'; document.getElementById('edit-stu-adm-date').value = s.admissionDate || '';
-      document.getElementById('edit-stu-fee').value = s.monthlyFee || ''; document.getElementById('edit-stu-blood').value = s.bloodGroup || '';
-      document.getElementById('edit-stu-nid').value = s.nidOrBirth || ''; document.getElementById('edit-stu-dept').value = s.deptName || '';
-      document.getElementById('edit-stu-class').value = s.className || ''; document.getElementById('edit-stu-phone').value = s.phone || '';
-      document.getElementById('edit-stu-po').value = s.postOffice || ''; document.getElementById('edit-stu-vill').value = s.village || '';
-      document.getElementById('edit-stu-res').value = s.residenceType || 'আবাসিক'; document.getElementById('edit-stu-type').value = s.studentType || 'নতুন ছাত্র';
-      const prev = document.getElementById('edit-stu-photo-prev');
-      if (s.photo) { prev.src = s.photo; prev.classList.remove('hidden'); } else prev.classList.add('hidden');
-      initGeoCascade('edit-stu-div', 'edit-stu-dist', 'edit-stu-thana');
-      const dEl = document.getElementById('edit-stu-div'), diEl = document.getElementById('edit-stu-dist'), thEl = document.getElementById('edit-stu-thana');
-      if (s.geoDiv) { dEl.value = s.geoDiv; dEl.onchange(); } if (s.geoDist) { diEl.value = s.geoDist; diEl.onchange(); } if (s.geoThana) thEl.value = s.geoThana;
-      document.getElementById('student-edit-modal').classList.remove('hidden');
-    },
-    editByDakhila: dak => { const s = st.students.find(x => String(x.dakhila).trim() === String(dak).trim()); if (!s) { toast('এই ফরম/দাখিলার ছাত্র নেই!', true); return; } window.app.editStudent(s.id); }
+    selectClass: cls => { if (!stuNav.selDept) return; window.app.pushNav({ kind: 'class', deptId: stuNav.selDept.id, cls }); showClassStudentsUI(stuNav.selDept.id, cls); }
   });
 
   return { renderDeptCards, renderFilteredStudents, fillAttDepts: attProm.fillAttDepts, renderAttHistory: attProm.renderAttHistory, refreshClassIfOpen: () => { if (stuNav.selDept && stuNav.selClass) renderClassStudents(); if (stuNav.selDept) { stuNav.selDept = st.departments.find(d => d.id === stuNav.selDept.id); if (stuNav.selDept) renderClassCards(); } } };
