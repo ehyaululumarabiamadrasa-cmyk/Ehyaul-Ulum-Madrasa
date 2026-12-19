@@ -35,6 +35,11 @@ export async function loadPublicSettings() {
     document.getElementById('set-about').value = d.about || document.getElementById('pub-about').innerText;
     document.getElementById('set-departments').value = d.departments || document.getElementById('pub-departments').innerText;
     document.getElementById('set-committee').value = d.committee || document.getElementById('pub-committee').innerText;
+    const sp = document.getElementById('set-sign-preview'), se = document.getElementById('set-sign-empty');
+    if (sp && se) {
+      if (d.principalSign) { sp.src = d.principalSign; sp.classList.remove('hidden'); se.classList.add('hidden'); }
+      else { sp.classList.add('hidden'); se.classList.remove('hidden'); }
+    }
   } catch (e) {}
 }
 
