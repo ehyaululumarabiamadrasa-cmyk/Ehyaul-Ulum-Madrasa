@@ -1,4 +1,4 @@
-import { db, today, toast } from "./fb.js";
+import { db, today, toast, askConfirm, askInput } from "./fb.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function compressSignPng(file, maxW = 280) {
@@ -30,8 +30,9 @@ export function setupAdminActions(st, ctx) {
     },
     approveAdmission: async id => {
       const a = st.admissions.find(x => x.id === id); if (!a) return;
-      const dakhila = prompt('ভর্তি গৃহীত করতে ফরম/দাখিলা নাম্বার দিন (না চাইলে খালি রাখুন):') || '';
-      const roll = dakhila ? (prompt('রোল নাম্বার দিন (ঐচ্ছিক):') || '') : '';
+      const dakhila = await askInput('ভর্তি গৃহীত করতে ফরম/দাখিলা নাম্বার দিন (না চাইলে খালি রাখুন):', '', 'ফরম/দাখিলা নং');
+      if (dakhila === null) return;
+      const roll = dakhila ? ((await askInput('রোল নাম্বার দিন (ঐচ্ছিক):', '', 'রোল নং')) || '') : '';
       await updateDoc(doc(db, 'admissions', id), { status: 'গৃহীত' });
       if (!a.feeRecorded) {
         await addDoc(collection(db, 'accounts'), { date: today(), title: `ভর্তি ফি - ${a.name} (${a.payTrx})`, period: 'বর্তমান', type: 'আয়', amount: 1500, createdAt: Date.now() });
@@ -68,7 +69,7 @@ export function setupAdminActions(st, ctx) {
     },
     setStatus: async (col, id, status) => { await updateDoc(doc(db, col, id), { status }); toast('আপডেট হয়েছে'); ctx.loadAll(); },
     delItem: async (col, id) => {
-      if (!confirm('নিশ্চিত মুছবেন?')) return;
+      if (!(await askConfirm('আপনি কি নিশ্চিতভাবে এটি মুছে ফেলতে চান?'))) return;
       await deleteDoc(doc(db, col, id)); toast('মুছে ফেলা হয়েছে'); await ctx.loadAll();
       if ((col === 'notices' || col === 'gallery') && ctx.reloadMedia) ctx.reloadMedia();
     }
