@@ -1,4 +1,4 @@
-import { db, esc, fmt, today, toast, compressPhoto } from "./fb.js";
+import { db, esc, fmt, today, toast, compressPhoto, askInput } from "./fb.js";
 import { initGeoCascade } from "./bd-geo.js";
 import { doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupResults } from "./admin-res.js";
@@ -53,7 +53,7 @@ export function setupTeacherAndResults(st, ctx) {
   function renderTeachers() {
     document.getElementById('tch-list-body').innerHTML = st.teachers.map(t => {
       const lv = t.email ? st.leaves.find(l => l.email === t.email) : null;
-      return `<tr class="border-b"><td class="p-2 flex items-center gap-2">${t.photo ? `<img src="${t.photo}" class="w-10 h-11 object-cover rounded border" />` : ''}<div><button onclick="app.openTeacherDetail('${t.id}')" class="text-left font-bold text-blue-800 hover:underline">${esc(t.name)}</button> ${lv && lv.active===false ? `<span class="text-[10px] bg-red-100 text-red-700 px-1.5 rounded">ছুটিতে</span>` : ''}<br><span class="text-slate-500">পিতা: ${esc(t.father || '-')}</span></div></td>
+      return `<tr class="border-b"><td class="p-2"><div class="flex items-center gap-2 min-w-[140px]">${t.photo ? `<img src="${t.photo}" class="w-10 h-11 object-cover rounded border shrink-0" />` : ''}<div><button onclick="app.openTeacherDetail('${t.id}')" class="text-left font-bold text-blue-800 hover:underline">${esc(t.name)}</button> ${lv && lv.active===false ? `<span class="text-[10px] bg-red-100 text-red-700 px-1.5 rounded">ছুটিতে</span>` : ''}<br><span class="text-slate-500">পিতা: ${esc(t.father || '-')}</span></div></div></td>
         <td class="p-2"><b>${esc(t.role)}</b><br>${esc(t.residenceType || '')} • ৳${fmt(t.salary)}</td>
         <td class="p-2">${esc(t.village || '')}, ${esc(t.geoThana || '')}, ${esc(t.geoDist || '')}</td>
         <td class="p-2">${esc(t.phone)}<br><span class="text-slate-500">NID: ${esc(t.nidOrBirth || '-')}</span></td>
@@ -111,7 +111,7 @@ export function setupTeacherAndResults(st, ctx) {
       document.getElementById('td-btn-info').className = `px-3 py-1.5 rounded-lg font-bold ${tab==='info'?'bg-emerald-700 text-white':'bg-slate-100 text-slate-700'}`;
       document.getElementById('td-btn-sched').className = `px-3 py-1.5 rounded-lg font-bold ${tab==='sched'?'bg-blue-700 text-white':'bg-blue-50 text-blue-900'}`;
     },
-    editSchedNote: async id => { const s = st.schedules.find(x => x.id === id); const note = prompt('এই ঘন্টা/ক্লাস সম্পর্কে সুপার এডমিন নোট লিখুন:', s?.superNote || ''); if (note === null) return; await updateDoc(doc(db, 'teacher_schedules', id), { superNote: note.trim() }); toast('নোট সেভ হয়েছে!'); ctx.loadAll(); },
+    editSchedNote: async id => { const s = st.schedules.find(x => x.id === id); const note = await askInput('এই ঘন্টা/ক্লাস সম্পর্কে সুপার এডমিন নোট লিখুন:', s?.superNote || ''); if (note === null) return; await updateDoc(doc(db, 'teacher_schedules', id), { superNote: note }); toast('নোট সেভ হয়েছে!'); ctx.loadAll(); },
     markMyTchAtt: async status => {
       const dt = today(), em = ctx.myEmail(), t = st.teachers.find(x => x.email === em);
       await setDoc(doc(db, 'teacher_attendance', `${dt}__${em.replace(/[^a-z0-9]/g,'_')}`), { date: dt, teacherId: t?.id || '', teacherEmail: em, teacherName: t?.name || em, status, time: new Date().toLocaleTimeString('bn-BD'), markedBy: em, createdAt: Date.now() });
