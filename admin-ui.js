@@ -1,5 +1,6 @@
 import { adminStudentsHTML } from "./admin-stu-ui.js";
 import { adminTabsHTML } from "./admin-tabs-ui.js";
+import { adminPaymentsHTML } from "./admin-pay-ui.js";
 
 export const adminHTML = `
   <div id="admin-login-box" class="max-w-md mx-auto bg-white p-7 rounded-2xl shadow-lg border mt-6">
@@ -55,6 +56,7 @@ export const adminHTML = `
 
     ${adminStudentsHTML}
     ${adminTabsHTML}
+    ${adminPaymentsHTML}
 
     <div id="tab-media" class="admin-tab hidden space-y-5">
       <div class="bg-white p-4 rounded-2xl border space-y-3">
@@ -73,10 +75,6 @@ export const adminHTML = `
     </div>
 
     <div id="tab-admissions" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3"><h3 class="font-bold text-emerald-800">অনলাইন ভর্তির আবেদনসমূহ</h3><div id="adm-list-body" class="space-y-3 text-xs"></div></div>
-    <div id="tab-payments" class="admin-tab hidden space-y-4">
-      <div class="bg-white p-4 rounded-2xl border space-y-2"><h3 class="font-bold text-blue-900">মাসিক বেতন যাচাই</h3><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">নাম</th><th class="p-2">মাস/শ্রেণি</th><th class="p-2">টাকা/TrxID</th><th class="p-2">অবস্থা</th><th class="p-2">অ্যাকশন</th></tr></thead><tbody id="fee-adm-body"></tbody></table></div></div>
-      <div class="bg-white p-4 rounded-2xl border space-y-2"><h3 class="font-bold text-emerald-800">অনলাইন দান যাচাই</h3><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">দাতা</th><th class="p-2">খাত</th><th class="p-2">টাকা/TrxID</th><th class="p-2">অবস্থা</th><th class="p-2">অ্যাকশন</th></tr></thead><tbody id="don-adm-body"></tbody></table></div></div>
-    </div>
     <div id="tab-corrections" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3"><h3 class="font-bold text-emerald-800">তথ্য সংশোধন আবেদন</h3><div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">নাম ও ফরম/রোল</th><th class="p-2">ভুল ও সঠিক তথ্য</th><th class="p-2">মোবাইল</th><th class="p-2">অবস্থা</th><th class="p-2">অ্যাকশন</th></tr></thead><tbody id="cor-list-body"></tbody></table></div></div>
     <div id="tab-accounts" class="admin-tab hidden bg-white p-4 rounded-2xl border space-y-3">
       <div class="flex flex-wrap justify-between gap-2"><h3 class="font-bold text-emerald-800">পুরাতন ও বর্তমান হিসাব-নিকাশ</h3><div class="flex gap-2 no-print"><select id="acc-filter" onchange="app.renderAccounts()" class="border rounded-lg px-2 py-1 text-xs"><option value="সব">সব</option><option value="বর্তমান">বর্তমান</option><option value="পুরাতন">পুরাতন</option></select><button onclick="window.print()" class="bg-slate-700 text-white px-3 py-1 rounded-lg text-xs">প্রিন্ট</button></div></div>
