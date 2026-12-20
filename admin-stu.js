@@ -79,16 +79,20 @@ export function setupStudentAndAtt(st, ctx) {
   }
 
   function stuRowHTML(s) {
-    return `<tr class="border-b"><td class="p-2 flex items-center gap-2">${s.photo ? `<img src="${s.photo}" class="w-10 h-11 object-cover rounded border" />` : ''}<div>ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || 'নেই')}</div></td>
-      <td class="p-2"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}<br><span class="text-slate-500">জন্ম: ${esc(s.dob || '-')} ${s.bloodGroup ? `• <b class="text-red-700">${esc(s.bloodGroup)}</b>` : ''}</span></td>
-      <td class="p-2">${esc(s.deptName || '')} (${esc(s.className)})<br><span class="text-slate-600">${esc(s.village || '')}, ${esc(s.geoThana || '')}, ${esc(s.geoDist || '')}</span><br><span class="text-[11px] text-blue-700">বর্ষ: ${esc(s.academicYear || '২০২৬')}</span></td>
-      <td class="p-2">${esc(s.phone)}<br><b class="text-emerald-800">বেতন: ${esc(s.monthlyFee || '-')}</b></td>
-      <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.openIdCard('${s.id}')" class="bg-amber-100 text-amber-900 px-2 py-1 rounded font-bold">🪪 ID কার্ড</button><button onclick="app.openStudentPDF('${s.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-bold">📄 PDF</button><button onclick="app.openPromote('${s.id}')" class="bg-purple-100 text-purple-800 px-2 py-1 rounded">প্রমোশন</button><button onclick="app.editStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডিট</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
+    return `<tr class="border-b hover:bg-slate-50">
+      <td class="p-2.5 align-top"><div class="flex items-center gap-2.5 min-w-[140px]">${s.photo ? `<img src="${s.photo}" class="w-10 h-12 object-cover rounded border shrink-0" />` : ''}<div class="leading-snug">ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || 'নেই')}</div></div></td>
+      <td class="p-2.5 align-top min-w-[160px] leading-snug"><b>${esc(s.name)}</b><br><span class="text-slate-600">পিতা: ${esc(s.father)}</span><br><span class="text-slate-500">জন্ম: ${esc(s.dob || '-')} ${s.bloodGroup ? `• <b class="text-red-700">${esc(s.bloodGroup)}</b>` : ''}</span></td>
+      <td class="p-2.5 align-top min-w-[180px] leading-snug"><b>${esc(s.deptName || '')}</b> (${esc(s.className)})<br><span class="text-slate-600">${esc(s.village || '')}, ${esc(s.geoThana || '')}, ${esc(s.geoDist || '')}</span><br><span class="text-[11px] text-blue-700">বর্ষ: ${esc(s.academicYear || '২০২৬')}</span></td>
+      <td class="p-2.5 align-top min-w-[125px] leading-snug">${esc(s.phone)}<br><b class="text-emerald-800">বেতন: ${esc(s.monthlyFee || '-')}</b></td>
+      <td class="p-2.5 align-top whitespace-nowrap"><div class="flex gap-1.5 items-center"><button onclick="app.openIdCard('${s.id}')" class="bg-amber-100 text-amber-900 px-2.5 py-1 rounded font-bold">🪪 ID কার্ড</button><button onclick="app.openStudentPDF('${s.id}')" class="bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded font-bold">📄 PDF</button><button onclick="app.openPromote('${s.id}')" class="bg-purple-100 text-purple-800 px-2.5 py-1 rounded">প্রমোশন</button><button onclick="app.editStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2.5 py-1 rounded">এডিট</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1.5 font-semibold">মুছুন</button></div></td>
+    </tr>`;
   }
 
   function renderClassStudents() {
+    const tbody = document.getElementById('stu-list-body');
+    tbody?.parentElement?.classList.add('min-w-[740px]');
     const list = st.students.filter(s => s.deptName === stuNav.selDept?.name && s.className === stuNav.selClass);
-    document.getElementById('stu-list-body').innerHTML = list.length ? list.map(stuRowHTML).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">এই জামাতে কোনো শিক্ষার্থী নেই</td></tr>`;
+    tbody.innerHTML = list.length ? list.map(stuRowHTML).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">এই জামাতে কোনো শিক্ষার্থী নেই</td></tr>`;
   }
 
   function renderFilteredStudents() {
@@ -98,7 +102,7 @@ export function setupStudentAndAtt(st, ctx) {
     const box = document.getElementById('stu-global-results');
     if (!q && !yr && !d && !di && !th) { box.classList.add('hidden'); return; }
     box.classList.remove('hidden');
-    box.innerHTML = filtered.length ? `<table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2">ছবি/ফরম</th><th class="p-2">নাম ও জন্ম</th><th class="p-2">ঠিকানা ও বর্ষ</th><th class="p-2">মোবাইল ও বেতন</th><th class="p-2">অ্যাকশন</th></tr></thead><tbody>${filtered.map(stuRowHTML).join('')}</tbody></table>` : `<p class="text-xs text-red-600 py-2">কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
+    box.innerHTML = filtered.length ? `<table class="w-full min-w-[740px] text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2.5">ছবি ও ফরম</th><th class="p-2.5">নাম ও জন্ম</th><th class="p-2.5">ঠিকানা ও বর্ষ</th><th class="p-2.5">মোবাইল ও বেতন</th><th class="p-2.5">অ্যাকশন</th></tr></thead><tbody>${filtered.map(stuRowHTML).join('')}</tbody></table>` : `<p class="text-xs text-red-600 py-2">কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
   }
 
   const attProm = setupStuAttAndProm(st, ctx, stuNav, renderClassCards);
