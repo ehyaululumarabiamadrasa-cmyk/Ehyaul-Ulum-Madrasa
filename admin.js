@@ -1,10 +1,12 @@
 import { auth, db, SUPER_ADMIN, today, toast, fetchCol, createSecondaryAuthUser, compressPhoto } from "./fb.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { collection, doc, addDoc, getDoc, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { collection, doc, addDoc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupStudentAndAtt } from "./admin-stu.js";
 import { setupTeacherAndResults } from "./admin-res-tch.js";
 import { PERMS, renderOverview, renderAccounts, renderOtherAdminTabs } from "./admin-render.js";
 import { setupIdCard } from "./id-card.js";
+import { setupPayments } from "./admin-pay.js";
+import { compressSignPng, setupAdminActions } from "./admin-actions.js";
 import { getPrincipalSign } from "./public-forms.js";
 
 const st = {
@@ -13,34 +15,12 @@ const st = {
   attendance:[], leaves:[], templates:[], schedules:[], tchAtt:[]
 };
 
-let isSuper = false, myEmail = '', myPerms = [], stuMod, resTchMod, pendingSignData = null;
+let isSuper = false, myEmail = '', myPerms = [], stuMod, resTchMod, payMod, pendingSignData = null;
 const val = id => (document.getElementById(id)?.value || '').trim();
 const readPdfData = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target.result); r.onerror = rej; r.readAsDataURL(file); });
 
-function compressSignPng(file, maxW = 280) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, maxW / img.width);
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/png'));
-      };
-      img.onerror = reject;
-      img.src = e.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
 export function setupAdmin(reloadPublic, reloadMedia) {
   ['acc-date','don-date','not-date','att-date','lv-from','lv-to','tch-att-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today(); });
-
   document.getElementById('ast-perm-boxes').innerHTML = PERMS.map(([k, lbl]) => `<label class="flex items-center gap-1.5 cursor-pointer bg-slate-50 px-2 py-1.5 rounded border"><input type="checkbox" class="ast-perm-chk" value="${k}" ${k==='overview'?'checked':''} /> <span>${lbl}</span></label>`).join('');
 
   async function add(col, data, form, resetDate = null) {
@@ -53,10 +33,12 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     } catch (e) { toast('সংরক্ষণ ব্যর্থ!', true); }
   }
 
-  const ctx = { isSuper: () => isSuper, myEmail: () => myEmail, loadAll: loadAllAdminData, val, add };
+  const ctx = { isSuper: () => isSuper, myEmail: () => myEmail, loadAll: loadAllAdminData, val, add, reloadMedia };
   stuMod = setupStudentAndAtt(st, ctx);
   resTchMod = setupTeacherAndResults(st, ctx);
+  payMod = setupPayments(st, ctx);
   setupIdCard(st);
+  setupAdminActions(st, ctx);
 
   function showAdminLoginUI() {
     document.getElementById('public-pages-container').classList.add('hidden');
@@ -72,6 +54,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     if (tab === 'results') resTchMod.fillRbDepts();
     if (tab === 'teachers') { resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); }
     if (tab === 'leave') { resTchMod.renderMySched(); resTchMod.renderMyAttStatus(); }
+    if (tab === 'payments') payMod.openPaymentsTab();
   }
 
   onAuthStateChanged(auth, async user => {
@@ -122,13 +105,8 @@ export function setupAdmin(reloadPublic, reloadMedia) {
   });
 
   document.getElementById('notice-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const f = document.getElementById('not-pdf').files[0];
-    let pdfData = '', pdfName = '';
-    if (f) {
-      if (f.size > 720 * 1024) { toast('সরাসরি আপলোডের জন্য PDF ৭০০ কেবির কম হতে হবে (অথবা Drive লিংক দিন)', true); return; }
-      pdfData = await readPdfData(f); pdfName = f.name;
-    }
+    e.preventDefault(); const f = document.getElementById('not-pdf').files[0]; let pdfData = '', pdfName = '';
+    if (f) { if (f.size > 720 * 1024) { toast('সরাসরি আপলোডের জন্য PDF ৭০০ কেবির কম হতে হবে', true); return; } pdfData = await readPdfData(f); pdfName = f.name; }
     await add('notices', { date: val('not-date'), title: val('not-title'), body: val('not-body'), pdfData, pdfName, pdfUrl: val('not-pdf-url') }, e.target, 'not-date');
   });
 
@@ -138,41 +116,29 @@ export function setupAdmin(reloadPublic, reloadMedia) {
   document.getElementById('donor-form').addEventListener('submit', e => { e.preventDefault(); add('donors', { date:val('don-date'), name:val('don-name'), phone:val('don-phone'), type:val('don-type'), amount:Number(val('don-amount')) }, e.target, 'don-date'); });
 
   document.getElementById('set-sign-file')?.addEventListener('change', async e => {
-    const f = e.target.files[0];
-    if (!f) return;
+    const f = e.target.files[0]; if (!f) return;
     pendingSignData = await compressSignPng(f, 280);
-    const prev = document.getElementById('set-sign-preview');
-    const empty = document.getElementById('set-sign-empty');
+    const prev = document.getElementById('set-sign-preview'), empty = document.getElementById('set-sign-empty');
     if (prev) { prev.src = pendingSignData; prev.classList.remove('hidden'); }
     if (empty) empty.classList.add('hidden');
-    toast('স্বাক্ষরের ছবি প্রস্তুত! এখন "সেটিংস সেভ করুন" বাটনে চাপ দিন।');
+    toast('স্বাক্ষর প্রস্তুত! এখন "সেটিংস সেভ করুন" চাপুন।');
   });
 
   document.getElementById('settings-form').addEventListener('submit', async e => {
     e.preventDefault();
     let finalSign = getPrincipalSign();
-    if (pendingSignData === '__CLEAR__') finalSign = '';
-    else if (pendingSignData) finalSign = pendingSignData;
-
+    if (pendingSignData === '__CLEAR__') finalSign = ''; else if (pendingSignData) finalSign = pendingSignData;
     await setDoc(doc(db, 'public_info', 'settings'), {
       bkash:val('set-bkash'), nagad:val('set-nagad'), rocket:val('set-rocket'), paylink:val('set-paylink'),
       address:val('set-address'), phone:val('set-phone'), email:val('set-email'), fb:val('set-fb'), wa:val('set-wa'),
-      about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'),
-      principalSign: finalSign
-    });
-    pendingSignData = null;
-    await reloadPublic(); toast('সেটিংস ও স্বাক্ষর সেভ হয়েছে!');
+      about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'), principalSign: finalSign
+    }, { merge: true });
+    pendingSignData = null; await reloadPublic(); toast('সেটিংস সেভ হয়েছে!');
   });
 
   Object.assign(window.app, {
     _showAdminLoginUI: showAdminLoginUI, _showAdminTabUI: showAdminTabUI,
-    clearPrincipalSign: () => {
-      pendingSignData = '__CLEAR__';
-      document.getElementById('set-sign-file').value = '';
-      document.getElementById('set-sign-preview')?.classList.add('hidden');
-      document.getElementById('set-sign-empty')?.classList.remove('hidden');
-      toast('স্বাক্ষর মুছে ফেলা হয়েছে। স্থায়ী করতে "সেটিংস সেভ করুন" চাপুন।');
-    },
+    clearPrincipalSign: () => { pendingSignData = '__CLEAR__'; document.getElementById('set-sign-file').value = ''; document.getElementById('set-sign-preview')?.classList.add('hidden'); document.getElementById('set-sign-empty')?.classList.remove('hidden'); toast('স্বাক্ষর মুছে ফেলা হয়েছে।'); },
     openAdminLogin: () => { window.app.pushNav({ kind: 'adminLogin' }); showAdminLoginUI(); },
     openAdminTab: tab => {
       if (tab === 'admins' && !isSuper) { toast('শুধু সুপার এডমিন দেখতে পারবেন', true); return; }
@@ -180,21 +146,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
       window.app.pushNav({ kind: 'adminTab', tab }); showAdminTabUI(tab);
     },
     loadAllAdminData, renderAccounts: () => renderAccounts(st, val),
-    adminLogout: async () => { await signOut(auth); window.app.openPage('home'); toast('লগআউট সম্পন্ন'); },
-    editAssistantPerms: id => { const a = st.admins.find(x => x.id === id); if (!a) return; document.getElementById('ast-name').value = a.name || ''; document.getElementById('ast-email').value = a.email || ''; document.getElementById('ast-pass').value = ''; document.querySelectorAll('.ast-perm-chk').forEach(c => c.checked = (a.permissions || []).includes(c.value)); toast('অনুমতি পরিবর্তন করে সেভ চাপুন'); },
-    approveAdmission: async id => {
-      const a = st.admissions.find(x => x.id === id); if (!a) return;
-      const dakhila = prompt('ভর্তি গৃহীত করতে ফরম/দাখিলা নাম্বার দিন (না চাইলে খালি রাখুন):') || '';
-      const roll = dakhila ? (prompt('রোল নাম্বার দিন (ঐচ্ছিক):') || '') : '';
-      await updateDoc(doc(db, 'admissions', id), { status: 'গৃহীত' });
-      if (!a.feeRecorded) { await addDoc(collection(db, 'accounts'), { date: today(), title: `ভর্তি ফি - ${a.name} (${a.payTrx})`, period: 'বর্তমান', type: 'আয়', amount: 1500, createdAt: Date.now() }); await updateDoc(doc(db, 'admissions', id), { feeRecorded: true }); }
-      if (dakhila) { await addDoc(collection(db, 'students'), { name: a.name, father: a.father, mother: a.mother, dakhila, roll, deptName: a.dept, className: a.dept, academicYear: '২০২৬', admissionDate: today(), phone: a.phone, residenceType: a.type, studentType: 'নতুন ছাত্র', permAddr: a.permAddr, presAddr: a.presAddr, village: a.permVill || '', postOffice: a.permPo || '', geoThana: a.permThana || '', geoDist: a.permDist || '', photo: a.photo || '', bloodGroup: a.bloodGroup || '', createdAt: Date.now() }); }
-      toast('ভর্তি গৃহীত হয়েছে!'); loadAllAdminData();
-    },
-    verifyFee: async id => { const f = st.fees.find(x => x.id === id); if (!f) return; await updateDoc(doc(db, 'fee_payments', id), { status: 'পরিশোধিত' }); if (!f.recorded) { await addDoc(collection(db, 'accounts'), { date: today(), title: `মাসিক বেতন - ${f.name} (${f.month})`, period: 'বর্তমান', type: 'আয়', amount: Number(f.amount), createdAt: Date.now() }); await updateDoc(doc(db, 'fee_payments', id), { recorded: true }); } toast('বেতন নিশ্চিত হয়েছে!'); loadAllAdminData(); },
-    verifyOnlineDon: async id => { const d = st.onlineDon.find(x => x.id === id); if (!d) return; await updateDoc(doc(db, 'online_donations', id), { status: 'গৃহীত' }); if (!d.recorded) { await addDoc(collection(db, 'donors'), { date: d.date || today(), name: d.name, phone: d.phone, type: d.type, amount: Number(d.amount), createdAt: Date.now() }); await addDoc(collection(db, 'accounts'), { date: today(), title: `${d.type} - ${d.name} (${d.trxId})`, period: 'বর্তমান', type: 'আয়', amount: Number(d.amount), createdAt: Date.now() }); await updateDoc(doc(db, 'online_donations', id), { recorded: true }); } toast('দান নিশ্চিত হয়েছে!'); loadAllAdminData(); },
-    setStatus: async (col, id, status) => { await updateDoc(doc(db, col, id), { status }); toast('আপডেট হয়েছে'); loadAllAdminData(); },
-    delItem: async (col, id) => { if (!confirm('নিশ্চিত মুছবেন?')) return; await deleteDoc(doc(db, col, id)); toast('মুছে ফেলা হয়েছে'); await loadAllAdminData(); if ((col === 'notices' || col === 'gallery') && reloadMedia) reloadMedia(); }
+    adminLogout: async () => { await signOut(auth); window.app.openPage('home'); toast('লগআউট সম্পন্ন'); }
   });
 }
 
@@ -215,6 +167,7 @@ async function loadAllAdminData() {
     stuMod.renderDeptCards(); stuMod.renderFilteredStudents(); stuMod.refreshClassIfOpen(); stuMod.renderAttHistory();
     resTchMod.renderTeachers(); resTchMod.renderMyLeaveStatus(); resTchMod.renderResults();
     resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); resTchMod.renderMySched(); resTchMod.renderMyAttStatus();
+    payMod.refreshPayments();
     renderOtherAdminTabs(st, isSuper, val);
   } catch (e) { toast('ডাটা লোড ব্যর্থ!', true); }
 }
