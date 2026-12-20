@@ -1,4 +1,4 @@
-import { db, esc, fmt, toast } from "./fb.js";
+import { db, esc, fmt, toast, askConfirm, askInput } from "./fb.js";
 import { doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function setupStuAttAndProm(st, ctx, stuNav, renderClassCards) {
@@ -74,7 +74,8 @@ export function setupStuAttAndProm(st, ctx, stuNav, renderClassCards) {
     editDept: async id => {
       if (!ctx.isSuper()) return;
       const d = st.departments.find(x => x.id === id); if (!d) return;
-      const newName = prompt('বিভাগের নতুন নাম লিখুন:', d.name)?.trim(); if (!newName || newName === d.name) return;
+      const newName = await askInput('বিভাগের নতুন নাম লিখুন:', d.name);
+      if (!newName || newName === d.name) return;
       await updateDoc(doc(db, 'departments', id), { name: newName });
       const jobs = [];
       st.students.filter(s => s.deptName === d.name).forEach(s => jobs.push(updateDoc(doc(db, 'students', s.id), { deptName: newName })));
@@ -85,7 +86,8 @@ export function setupStuAttAndProm(st, ctx, stuNav, renderClassCards) {
     },
     editClass: async oldCls => {
       const sd = stuNav.selDept; if (!sd) return;
-      const newCls = prompt('জামাতের নতুন নাম লিখুন:', oldCls)?.trim(); if (!newCls || newCls === oldCls) return;
+      const newCls = await askInput('জামাতের নতুন নাম লিখুন:', oldCls);
+      if (!newCls || newCls === oldCls) return;
       await updateDoc(doc(db, 'departments', sd.id), { classes: (sd.classes || []).map(c => c === oldCls ? newCls : c) });
       const jobs = [];
       st.students.filter(s => s.deptName === sd.name && s.className === oldCls).forEach(s => jobs.push(updateDoc(doc(db, 'students', s.id), { className: newCls })));
@@ -95,7 +97,13 @@ export function setupStuAttAndProm(st, ctx, stuNav, renderClassCards) {
       await Promise.all(jobs); toast('জামাতের নাম পরিবর্তন হয়েছে!'); await ctx.loadAll();
       stuNav.selDept = st.departments.find(d => d.id === sd.id); renderClassCards();
     },
-    delClass: async cls => { const sd = stuNav.selDept; if (!sd || !confirm(`"${cls}" মুছবেন?`)) return; await updateDoc(doc(db, 'departments', sd.id), { classes: (sd.classes || []).filter(c => c !== cls) }); toast('জামাত মুছে ফেলা হয়েছে'); await ctx.loadAll(); stuNav.selDept = st.departments.find(d => d.id === sd.id); renderClassCards(); }
+    delClass: async cls => {
+      const sd = stuNav.selDept;
+      if (!sd || !(await askConfirm(`আপনি কি নিশ্চিতভাবে "${cls}" জামাতটি মুছে ফেলতে চান?`))) return;
+      await updateDoc(doc(db, 'departments', sd.id), { classes: (sd.classes || []).filter(c => c !== cls) });
+      toast('জামাত মুছে ফেলা হয়েছে'); await ctx.loadAll();
+      stuNav.selDept = st.departments.find(d => d.id === sd.id); renderClassCards();
+    }
   });
 
   return { fillAttDepts, renderAttHistory };
