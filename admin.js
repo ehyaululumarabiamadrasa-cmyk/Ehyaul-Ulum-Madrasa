@@ -15,7 +15,7 @@ const st = {
   attendance:[], leaves:[], templates:[], schedules:[], tchAtt:[]
 };
 
-let isSuper = false, myEmail = '', myPerms = [], stuMod, resTchMod, payMod, pendingSignData = null;
+let isSuper = false, myEmail = '', myPerms = [], stuMod, resTchMod, payMod, pendingSignData = null, loginTried = false;
 const val = id => (document.getElementById(id)?.value || '').trim();
 const readPdfData = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target.result); r.onerror = rej; r.readAsDataURL(file); });
 
@@ -69,9 +69,18 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     myEmail = (user.email || '').toLowerCase();
     isSuper = (myEmail === SUPER_ADMIN);
     if (!isSuper) {
-      const admSnap = await getDoc(doc(db, 'admins', myEmail));
-      if (!admSnap.exists()) { await signOut(auth); document.getElementById('login-error').innerText = 'আপনার এডমিন অনুমতি নেই!'; return; }
-      myPerms = admSnap.data().permissions || ['overview'];
+      let allowed = false;
+      try {
+        const admSnap = await getDoc(doc(db, 'admins', myEmail));
+        if (admSnap.exists()) { allowed = true; myPerms = admSnap.data().permissions || ['overview']; }
+      } catch (err) { allowed = false; }
+      if (!allowed) {
+        loginTried = false;
+        await signOut(auth);
+        document.getElementById('login-error').innerText = 'এই ইমেইলটির এডমিন অনুমতি নেই বা বাতিল করা হয়েছে!';
+        toast('অনুমতি নেই বা ভুল এডমিন ইমেইল!', true);
+        return;
+      }
     } else myPerms = PERMS.map(p => p[0]);
 
     adminLinks.classList.remove('hidden');
@@ -82,6 +91,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     document.getElementById('admin-panel').classList.remove('hidden');
     document.getElementById('admin-user-email').innerText = 'লগইন: ' + myEmail;
     document.getElementById('admin-role-badge').innerText = isSuper ? 'সুপার এডমিন' : 'সহকারী এডমিন';
+    if (loginTried) { toast('এডমিন লগইন সফল!'); loginTried = false; }
     await loadAllAdminData();
     const firstTab = (isSuper || myPerms.includes('overview')) ? 'overview' : (myPerms[0] || 'leave');
     window.app.openAdminTab(firstTab);
@@ -89,8 +99,13 @@ export function setupAdmin(reloadPublic, reloadMedia) {
 
   document.getElementById('login-form').addEventListener('submit', async e => {
     e.preventDefault(); document.getElementById('login-error').innerText = '';
-    try { await signInWithEmailAndPassword(auth, val('login-email'), document.getElementById('login-pass').value); toast('লগইন সফল!'); }
-    catch (err) { document.getElementById('login-error').innerText = 'ইমেইল বা পাসওয়ার্ড ভুল!'; }
+    loginTried = true;
+    try { await signInWithEmailAndPassword(auth, val('login-email'), document.getElementById('login-pass').value); }
+    catch (err) {
+      loginTried = false;
+      document.getElementById('login-error').innerText = 'ইমেইল বা পাসওয়ার্ড ভুল হয়েছে!';
+      toast('ইমেইল বা পাসওয়ার্ড ভুল!', true);
+    }
   });
 
   document.getElementById('assistant-form').addEventListener('submit', async e => {
