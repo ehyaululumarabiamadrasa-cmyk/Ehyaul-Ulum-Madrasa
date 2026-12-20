@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ehyaululumarabiamadrasa-cmyk.github.io/Ehyaul-Ulum-Madrasa/sitemap.xml
