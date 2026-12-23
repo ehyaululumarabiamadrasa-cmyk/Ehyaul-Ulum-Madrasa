@@ -71,12 +71,9 @@ export function setupAdmin(reloadPublic, reloadMedia) {
       if (!allowed) { loginTried = false; await signOut(auth); document.getElementById('login-error').innerText = 'এই ইমেইলটির এডমিন অনুমতি নেই!'; toast('অনুমতি নেই!', true); return; }
     } else myPerms = PERMS.map(p => p[0]);
 
-    adminLinks.classList.remove('hidden');
-    superBtn.classList.toggle('hidden', !isSuper);
-    pubToggle?.classList.remove('hidden');
-    pubLinks?.classList.add('hidden');
+    adminLinks.classList.remove('hidden'); superBtn.classList.toggle('hidden', !isSuper);
+    pubToggle?.classList.remove('hidden'); pubLinks?.classList.add('hidden');
     const arr = document.getElementById('drawer-pub-arrow'); if (arr) arr.textContent = '▼';
-
     document.getElementById('add-dept-form').classList.toggle('hidden', !isSuper);
     document.querySelectorAll('.adm-nav').forEach(b => b.classList.toggle('hidden', !isSuper && !myPerms.includes(b.dataset.perm)));
     document.getElementById('admin-login-box').classList.add('hidden');
@@ -102,26 +99,26 @@ export function setupAdmin(reloadPublic, reloadMedia) {
   document.getElementById('hostel-form').addEventListener('submit', e => { e.preventDefault(); add('hostel', { name:val('hos-name'), dakhila:val('hos-dakhila'), room:val('hos-room'), fee:val('hos-fee') }, e.target); });
   document.getElementById('donor-form').addEventListener('submit', e => { e.preventDefault(); add('donors', { date:val('don-date'), name:val('don-name'), phone:val('don-phone'), type:val('don-type'), amount:Number(val('don-amount')) }, e.target, 'don-date'); });
   document.getElementById('set-sign-file')?.addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; pendingSignData = await compressSignPng(f, 280); const prev = document.getElementById('set-sign-preview'), empty = document.getElementById('set-sign-empty'); if (prev) { prev.src = pendingSignData; prev.classList.remove('hidden'); } if (empty) empty.classList.add('hidden'); toast('স্বাক্ষর প্রস্তুত! "সেটিংস সেভ করুন" চাপুন।'); });
-  document.getElementById('settings-form').addEventListener('submit', async e => { e.preventDefault(); let finalSign = getPrincipalSign(); if (pendingSignData === '__CLEAR__') finalSign = ''; else if (pendingSignData) finalSign = pendingSignData; await setDoc(doc(db, 'public_info', 'settings'), { bkash:val('set-bkash'), nagad:val('set-nagad'), rocket:val('set-rocket'), paylink:val('set-paylink'), address:val('set-address'), phone:val('set-phone'), email:val('set-email'), fb:val('set-fb'), wa:val('set-wa'), about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'), principalSign: finalSign }, { merge: true }); pendingSignData = null; await reloadPublic(); toast('সেটিংস সেভ হয়েছে!'); });
+
+  document.getElementById('settings-form').addEventListener('submit', async e => {
+    e.preventDefault(); let finalSign = getPrincipalSign();
+    if (pendingSignData === '__CLEAR__') finalSign = ''; else if (pendingSignData) finalSign = pendingSignData;
+    await setDoc(doc(db, 'public_info', 'settings'), {
+      bkash:val('set-bkash'), nagad:val('set-nagad'), rocket:val('set-rocket'), paylink:val('set-paylink'),
+      bankName:val('set-bank-name'), bankTitle:val('set-bank-title'), bankNo:val('set-bank-no'), bankRouting:val('set-bank-routing'),
+      address:val('set-address'), phone:val('set-phone'), email:val('set-email'), fb:val('set-fb'), wa:val('set-wa'),
+      about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'), principalSign: finalSign
+    }, { merge: true });
+    pendingSignData = null; await reloadPublic(); toast('সেটিংস সেভ হয়েছে!');
+  });
 
   Object.assign(window.app, {
     _showAdminLoginUI: showAdminLoginUI, _showAdminTabUI: showAdminTabUI,
-    togglePubMenu: () => {
-      const box = document.getElementById('drawer-public-links'), arr = document.getElementById('drawer-pub-arrow');
-      if (!box) return;
-      const isHidden = box.classList.toggle('hidden');
-      if (arr) arr.textContent = isHidden ? '▼' : '▲';
-    },
+    togglePubMenu: () => { const box = document.getElementById('drawer-public-links'), arr = document.getElementById('drawer-pub-arrow'); if (!box) return; const h = box.classList.toggle('hidden'); if (arr) arr.textContent = h ? '▼' : '▲'; },
     clearPrincipalSign: () => { pendingSignData = '__CLEAR__'; document.getElementById('set-sign-file').value = ''; document.getElementById('set-sign-preview')?.classList.add('hidden'); document.getElementById('set-sign-empty')?.classList.remove('hidden'); toast('স্বাক্ষর মুছে ফেলা হয়েছে।'); },
     openAdminLogin: () => { window.app.pushNav({ kind: 'adminLogin' }); showAdminLoginUI(); },
     openAdminTab: tab => { if (tab === 'admins' && !isSuper) { toast('শুধু সুপার এডমিন দেখতে পারবেন', true); return; } if (tab !== 'leave' && tab !== 'admins' && !isSuper && !myPerms.includes(tab)) { toast('অনুমতি নেই!', true); return; } window.app.pushNav({ kind: 'adminTab', tab }); showAdminTabUI(tab); },
-    loadAllAdminData: async () => {
-      toast('রিফ্রেশ হচ্ছে...');
-      await loadAllAdminData();
-      if (reloadPublic) await reloadPublic();
-      if (reloadMedia) await reloadMedia();
-      toast('✅ সব তথ্য রিফ্রেশ হয়েছে!');
-    },
+    loadAllAdminData: async () => { toast('রিফ্রেশ হচ্ছে...'); await loadAllAdminData(); if (reloadPublic) await reloadPublic(); if (reloadMedia) await reloadMedia(); toast('✅ সব তথ্য রিফ্রেশ হয়েছে!'); },
     renderAccounts: () => renderAccounts(st, val),
     adminLogout: async () => { await signOut(auth); window.app.openPage('home'); toast('লগআউট সম্পন্ন'); }
   });
