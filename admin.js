@@ -55,9 +55,11 @@ export function setupAdmin(reloadPublic, reloadMedia) {
 
   onAuthStateChanged(auth, async user => {
     const adminLinks = document.getElementById('drawer-admin-links'), superBtn = document.getElementById('nav-super-only');
+    const pubToggle = document.getElementById('drawer-pub-toggle'), pubLinks = document.getElementById('drawer-public-links');
     if (!user) {
       isSuper = false; myPerms = []; myEmail = '';
       adminLinks.classList.add('hidden'); superBtn.classList.add('hidden');
+      pubToggle?.classList.add('hidden'); pubLinks?.classList.remove('hidden');
       document.getElementById('admin-login-box').classList.remove('hidden');
       document.getElementById('admin-panel').classList.add('hidden'); return;
     }
@@ -71,6 +73,10 @@ export function setupAdmin(reloadPublic, reloadMedia) {
 
     adminLinks.classList.remove('hidden');
     superBtn.classList.toggle('hidden', !isSuper);
+    pubToggle?.classList.remove('hidden');
+    pubLinks?.classList.add('hidden');
+    const arr = document.getElementById('drawer-pub-arrow'); if (arr) arr.textContent = '▼';
+
     document.getElementById('add-dept-form').classList.toggle('hidden', !isSuper);
     document.querySelectorAll('.adm-nav').forEach(b => b.classList.toggle('hidden', !isSuper && !myPerms.includes(b.dataset.perm)));
     document.getElementById('admin-login-box').classList.add('hidden');
@@ -100,10 +106,23 @@ export function setupAdmin(reloadPublic, reloadMedia) {
 
   Object.assign(window.app, {
     _showAdminLoginUI: showAdminLoginUI, _showAdminTabUI: showAdminTabUI,
+    togglePubMenu: () => {
+      const box = document.getElementById('drawer-public-links'), arr = document.getElementById('drawer-pub-arrow');
+      if (!box) return;
+      const isHidden = box.classList.toggle('hidden');
+      if (arr) arr.textContent = isHidden ? '▼' : '▲';
+    },
     clearPrincipalSign: () => { pendingSignData = '__CLEAR__'; document.getElementById('set-sign-file').value = ''; document.getElementById('set-sign-preview')?.classList.add('hidden'); document.getElementById('set-sign-empty')?.classList.remove('hidden'); toast('স্বাক্ষর মুছে ফেলা হয়েছে।'); },
     openAdminLogin: () => { window.app.pushNav({ kind: 'adminLogin' }); showAdminLoginUI(); },
     openAdminTab: tab => { if (tab === 'admins' && !isSuper) { toast('শুধু সুপার এডমিন দেখতে পারবেন', true); return; } if (tab !== 'leave' && tab !== 'admins' && !isSuper && !myPerms.includes(tab)) { toast('অনুমতি নেই!', true); return; } window.app.pushNav({ kind: 'adminTab', tab }); showAdminTabUI(tab); },
-    loadAllAdminData, renderAccounts: () => renderAccounts(st, val),
+    loadAllAdminData: async () => {
+      toast('রিফ্রেশ হচ্ছে...');
+      await loadAllAdminData();
+      if (reloadPublic) await reloadPublic();
+      if (reloadMedia) await reloadMedia();
+      toast('✅ সব তথ্য রিফ্রেশ হয়েছে!');
+    },
+    renderAccounts: () => renderAccounts(st, val),
     adminLogout: async () => { await signOut(auth); window.app.openPage('home'); toast('লগআউট সম্পন্ন'); }
   });
 }
