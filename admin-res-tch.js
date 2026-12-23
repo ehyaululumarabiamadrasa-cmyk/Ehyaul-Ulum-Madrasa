@@ -1,14 +1,19 @@
-import { db, esc, fmt, today, toast, compressPhoto, askInput } from "./fb.js";
+import { db, esc, fmt, today, toast, compressPhoto, openPhotoCropper, askInput } from "./fb.js";
 import { initGeoCascade } from "./bd-geo.js";
 import { doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupResults } from "./admin-res.js";
 
 export function setupTeacherAndResults(st, ctx) {
-  let tchPhoto = '', activeTdId = '';
+  let tchPhoto = '', editTchPhoto = '', activeTdId = '';
   const resMod = setupResults(st, ctx);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
 
   initGeoCascade('tch-div', 'tch-dist', 'tch-thana');
+  initGeoCascade('edit-tch-div', 'edit-tch-dist', 'edit-tch-thana');
   document.getElementById('tch-photo').addEventListener('change', async e => { if(e.target.files[0]) tchPhoto = await compressPhoto(e.target.files[0], 240); });
+  document.getElementById('edit-tch-photo')?.addEventListener('change', e => {
+    if (e.target.files[0]) openPhotoCropper(e.target.files[0], url => { editTchPhoto = url; const p = document.getElementById('edit-tch-photo-prev'); if (p) { p.src = url; p.classList.remove('hidden'); } toast('ছবি ক্রপ হয়েছে!'); });
+  });
 
   document.getElementById('teacher-form').addEventListener('submit', async e => {
     e.preventDefault();
@@ -21,6 +26,20 @@ export function setupTeacherAndResults(st, ctx) {
     tchPhoto = ''; initGeoCascade('tch-div', 'tch-dist', 'tch-thana');
   });
 
+  document.getElementById('teacher-edit-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const upd = {
+      name: ctx.val('edit-tch-name'), role: ctx.val('edit-tch-role'), father: ctx.val('edit-tch-father'), mother: ctx.val('edit-tch-mother'),
+      phone: ctx.val('edit-tch-phone'), nidOrBirth: ctx.val('edit-tch-nid'), residenceType: ctx.val('edit-tch-res'), salary: Number(ctx.val('edit-tch-salary') || 0),
+      geoDiv: ctx.val('edit-tch-div'), geoDist: ctx.val('edit-tch-dist'), geoThana: ctx.val('edit-tch-thana'),
+      postOffice: ctx.val('edit-tch-po'), village: ctx.val('edit-tch-vill'), email: ctx.val('edit-tch-email').toLowerCase()
+    };
+    if (editTchPhoto) upd.photo = editTchPhoto;
+    await updateDoc(doc(db, 'teachers', ctx.val('edit-tch-id')), upd);
+    editTchPhoto = ''; document.getElementById('teacher-edit-modal').classList.add('hidden');
+    toast('শিক্ষকের তথ্য সংশোধিত হয়েছে!'); ctx.loadAll();
+  });
+
   document.getElementById('td-sched-form').addEventListener('submit', async e => {
     e.preventDefault(); if (!ctx.isSuper()) return;
     const t = st.teachers.find(x => x.id === ctx.val('td-sc-tid'));
@@ -28,8 +47,7 @@ export function setupTeacherAndResults(st, ctx) {
   });
 
   document.getElementById('my-sched-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    const em = ctx.myEmail(), t = st.teachers.find(x => x.email === em);
+    e.preventDefault(); const em = ctx.myEmail(), t = st.teachers.find(x => x.email === em);
     await ctx.add('teacher_schedules', { teacherId: t?.id || '', teacherEmail: em, teacherName: t?.name || em, period: ctx.val('my-sc-period'), time: ctx.val('my-sc-time'), className: ctx.val('my-sc-cls'), subject: ctx.val('my-sc-sub'), superNote: '' }, e.target);
   });
 
@@ -42,12 +60,7 @@ export function setupTeacherAndResults(st, ctx) {
   function renderTdSchedList() {
     const t = st.teachers.find(x => x.id === activeTdId); if (!t) return;
     const list = st.schedules.filter(s => (s.teacherId && s.teacherId === t.id) || (t.email && s.teacherEmail === t.email.toLowerCase()));
-    document.getElementById('td-sched-list').innerHTML = list.length ? list.map(s => `
-      <div class="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2">
-        <div><b>${esc(s.period)}</b> (${esc(s.time)}) — ${esc(s.className)} : <b class="text-emerald-800">${esc(s.subject)}</b>
-        ${s.superNote ? `<p class="text-[11px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded mt-1 border border-amber-200">📝 সুপার এডমিন নোট: ${esc(s.superNote)}</p>` : ''}</div>
-        <div class="flex gap-1.5">${ctx.isSuper() ? `<button onclick="app.editSchedNote('${s.id}')" class="bg-amber-100 text-amber-900 px-2 py-1 rounded">নোট লিখুন</button>` : ''}<button onclick="app.delItem('teacher_schedules','${s.id}')" class="text-red-600">মুছুন</button></div>
-      </div>`).join('') : `<p class="text-slate-400">পাঠদানের কোনো রুটিন এখনো যোগ করা হয়নি।</p>`;
+    document.getElementById('td-sched-list').innerHTML = list.length ? list.map(s => `<div class="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${esc(s.period)}</b> (${esc(s.time)}) — ${esc(s.className)} : <b class="text-emerald-800">${esc(s.subject)}</b>${s.superNote ? `<p class="text-[11px] text-amber-800 bg-amber-50 px-2 py-0.5 rounded mt-1 border border-amber-200">📝 নোট: ${esc(s.superNote)}</p>` : ''}</div><div class="flex gap-1.5">${ctx.isSuper() ? `<button onclick="app.editSchedNote('${s.id}')" class="bg-amber-100 text-amber-900 px-2 py-1 rounded">নোট</button>` : ''}<button onclick="app.delItem('teacher_schedules','${s.id}')" class="text-red-600">মুছুন</button></div></div>`).join('') : `<p class="text-slate-400">কোনো রুটিন যোগ করা হয়নি।</p>`;
   }
 
   function renderTeachers() {
@@ -57,74 +70,57 @@ export function setupTeacherAndResults(st, ctx) {
         <td class="p-2"><b>${esc(t.role)}</b><br>${esc(t.residenceType || '')} • ৳${fmt(t.salary)}</td>
         <td class="p-2">${esc(t.village || '')}, ${esc(t.geoThana || '')}, ${esc(t.geoDist || '')}</td>
         <td class="p-2">${esc(t.phone)}<br><span class="text-slate-500">NID: ${esc(t.nidOrBirth || '-')}</span></td>
-        <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.openTeacherDetail('${t.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">বিস্তারিত</button>${ctx.isSuper() ? `<button onclick="app.makeTeacherAdmin('${t.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডমিন</button>` : ''}<button onclick="app.delItem('teachers','${t.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
+        <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.openTeacherDetail('${t.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">বিস্তারিত</button><button onclick="app.editTeacher('${t.id}')" class="bg-amber-100 text-amber-900 px-2 py-1 rounded font-bold">এডিট</button>${ctx.isSuper() ? `<button onclick="app.makeTeacherAdmin('${t.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডমিন</button>` : ''}<button onclick="app.delItem('teachers','${t.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
     }).join('') || `<tr><td colspan="5" class="p-3 text-center text-slate-400">কোনো শিক্ষক নেই</td></tr>`;
     document.getElementById('tch-leaves-list').innerHTML = st.leaves.map(l => `<div class="p-2.5 rounded-xl border ${l.active===false?'bg-red-50 border-red-200':'bg-emerald-50 border-emerald-200'}"><b>${esc(l.name || l.email)}</b> — ${l.active===false ? `<span class="text-red-700 font-bold">🔴 ছুটিতে (${esc(l.leaveType)}: ${esc(l.note)}, ${esc(l.from)} হতে ${esc(l.to)})</span>` : `<span class="text-emerald-700 font-bold">🟢 সক্রিয়</span>`}</div>`).join('') || `<p class="text-slate-400">কোনো ছুটির তথ্য নেই</p>`;
     if (activeTdId && !document.getElementById('teacher-detail-modal').classList.contains('hidden')) renderTdSchedList();
   }
 
-  function renderMySched() {
-    const em = ctx.myEmail(), list = st.schedules.filter(s => s.teacherEmail === em);
-    document.getElementById('my-sched-list').innerHTML = list.map(s => `<div class="p-2.5 bg-slate-50 rounded-xl border flex justify-between items-center gap-2"><div><b>${esc(s.period)}</b> (${esc(s.time)}) — ${esc(s.className)} : <b>${esc(s.subject)}</b>${s.superNote ? `<p class="text-[11px] text-amber-800 mt-0.5">📝 নোট: ${esc(s.superNote)}</p>` : ''}</div><button onclick="app.delItem('teacher_schedules','${s.id}')" class="text-red-600">মুছুন</button></div>`).join('') || `<p class="text-slate-400">কোনো ক্লাস রুটিন যুক্ত করা হয়নি।</p>`;
-  }
-  function renderMyAttStatus() {
-    const dt = today(), em = ctx.myEmail(), rec = st.tchAtt.find(a => a.date === dt && a.teacherEmail === em);
-    document.getElementById('my-att-status').innerText = rec ? `আজকের (${dt}) হাজিরা: ${rec.status} (সময়: ${rec.time || '-'})` : `আজ (${dt}) এখনো হাজিরা দেওয়া হয়নি।`;
-  }
+  function renderMySched() { const em = ctx.myEmail(), list = st.schedules.filter(s => s.teacherEmail === em); document.getElementById('my-sched-list').innerHTML = list.map(s => `<div class="p-2.5 bg-slate-50 rounded-xl border flex justify-between items-center gap-2"><div><b>${esc(s.period)}</b> (${esc(s.time)}) — ${esc(s.className)} : <b>${esc(s.subject)}</b>${s.superNote ? `<p class="text-[11px] text-amber-800 mt-0.5">📝 নোট: ${esc(s.superNote)}</p>` : ''}</div><button onclick="app.delItem('teacher_schedules','${s.id}')" class="text-red-600">মুছুন</button></div>`).join('') || `<p class="text-slate-400">কোনো রুটিন যুক্ত করা হয়নি।</p>`; }
+  function renderMyAttStatus() { const dt = today(), em = ctx.myEmail(), rec = st.tchAtt.find(a => a.date === dt && a.teacherEmail === em); document.getElementById('my-att-status').innerText = rec ? `আজকের (${dt}) হাজিরা: ${rec.status} (${rec.time || '-'})` : `আজ (${dt}) এখনো হাজিরা দেওয়া হয়নি।`; }
   function renderTchAttBoard() {
     const dt = ctx.val('tch-att-date') || today();
     document.getElementById('tch-att-board').innerHTML = st.teachers.map(t => {
       const rec = st.tchAtt.find(a => a.date === dt && ((a.teacherId && a.teacherId === t.id) || (t.email && a.teacherEmail === t.email.toLowerCase())));
-      return `<div class="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2">
-        <div><b>${esc(t.name)}</b> (${esc(t.role)}) — ${rec ? `<b class="${rec.status==='উপস্থিত'?'text-emerald-700':'text-red-600'}">${esc(rec.status)}</b> (${esc(rec.time||'')})` : `<span class="text-slate-400">হাজিরা নেই</span>`}</div>
-        <div class="flex gap-1"><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','উপস্থিত')" class="bg-emerald-600 text-white px-2 py-1 rounded">উপস্থিত</button><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','অনুপস্থিত')" class="bg-red-600 text-white px-2 py-1 rounded">অনুপস্থিত</button><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','ছুটি')" class="bg-amber-400 px-2 py-1 rounded">ছুটি</button></div>
-      </div>`;
+      return `<div class="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${esc(t.name)}</b> (${esc(t.role)}) — ${rec ? `<b class="${rec.status==='উপস্থিত'?'text-emerald-700':'text-red-600'}">${esc(rec.status)}</b> (${esc(rec.time||'')})` : `<span class="text-slate-400">হাজিরা নেই</span>`}</div><div class="flex gap-1"><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','উপস্থিত')" class="bg-emerald-600 text-white px-2 py-1 rounded">উপস্থিত</button><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','অনুপস্থিত')" class="bg-red-600 text-white px-2 py-1 rounded">অনুপস্থিত</button><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','ছুটি')" class="bg-amber-400 px-2 py-1 rounded">ছুটি</button></div></div>`;
     }).join('') || `<p class="text-slate-400">কোনো শিক্ষক নেই</p>`;
   }
   function fillTchIndDropdown() { document.getElementById('tch-ind-sel').innerHTML = `<option value="">একজন শিক্ষকের হিসাব...</option>` + st.teachers.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join(''); }
   function renderTchIndAtt() {
-    const tid = ctx.val('tch-ind-sel'), out = document.getElementById('tch-ind-out');
-    if (!tid) { out.classList.add('hidden'); return; }
+    const tid = ctx.val('tch-ind-sel'), out = document.getElementById('tch-ind-out'); if (!tid) { out.classList.add('hidden'); return; }
     const t = st.teachers.find(x => x.id === tid), list = st.tchAtt.filter(a => a.teacherId === tid || (t?.email && a.teacherEmail === t.email.toLowerCase()));
-    const p = list.filter(x => x.status === 'উপস্থিত').length, ab = list.filter(x => x.status === 'অনুপস্থিত').length;
     out.classList.remove('hidden');
-    out.innerHTML = `<p class="font-bold text-blue-900">${esc(t?.name)}: মোট উপস্থিত ${fmt(p)} দিন | অনুপস্থিত ${fmt(ab)} দিন</p>` + (list.map(x => `<div class="flex justify-between p-1.5 bg-slate-50 border rounded"><span>${esc(x.date)}</span><span><b>${esc(x.status)}</b> (${esc(x.time||'-')})</span></div>`).join('') || `<p class="text-slate-400">কোনো রেকর্ড নেই</p>`);
+    out.innerHTML = `<p class="font-bold text-blue-900">${esc(t?.name)}: উপস্থিত ${fmt(list.filter(x=>x.status==='উপস্থিত').length)} দিন | অনুপস্থিত ${fmt(list.filter(x=>x.status==='অনুপস্থিত').length)} দিন</p>` + (list.map(x => `<div class="flex justify-between p-1.5 bg-slate-50 border rounded"><span>${esc(x.date)}</span><span><b>${esc(x.status)}</b> (${esc(x.time||'-')})</span></div>`).join('') || `<p class="text-slate-400">রেকর্ড নেই</p>`);
   }
-  function renderMyLeaveStatus() {
-    const lv = st.leaves.find(l => l.email === ctx.myEmail()), isOff = lv && lv.active === false;
-    document.getElementById('admin-my-status').innerText = isOff ? '🔴 ছুটিতে' : '🟢 সক্রিয়';
-    document.getElementById('admin-my-status').className = `ml-1 text-xs px-2 py-0.5 rounded-full ${isOff ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}`;
-    document.getElementById('my-leave-status-box').innerText = isOff ? `আপনি বর্তমানে ছুটিতে আছেন (${lv.leaveType}: ${lv.note} | ${lv.from} থেকে ${lv.to})` : 'আপনার অ্যাক্টিভিটি বর্তমানে সক্রিয় রয়েছে।';
-  }
+  function renderMyLeaveStatus() { const lv = st.leaves.find(l => l.email === ctx.myEmail()), isOff = lv && lv.active === false; document.getElementById('admin-my-status').innerText = isOff ? '🔴 ছুটিতে' : '🟢 সক্রিয়'; document.getElementById('admin-my-status').className = `ml-1 text-xs px-2 py-0.5 rounded-full ${isOff ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}`; document.getElementById('my-leave-status-box').innerText = isOff ? `ছুটিতে আছেন (${lv.leaveType}: ${lv.note})` : 'আপনার অ্যাক্টিভিটি সক্রিয় রয়েছে।'; }
 
   Object.assign(window.app, {
+    editTeacher: id => {
+      const t = st.teachers.find(x => x.id === id); if (!t) return; editTchPhoto = '';
+      ['id','name','role','father','mother','phone','salary','email'].forEach(k => setVal('edit-tch-'+k, t[k] || ''));
+      setVal('edit-tch-nid', t.nidOrBirth || ''); setVal('edit-tch-res', t.residenceType || 'আবাসিক');
+      setVal('edit-tch-po', t.postOffice || ''); setVal('edit-tch-vill', t.village || '');
+      const p = document.getElementById('edit-tch-photo-prev'); if (p) { if (t.photo) { p.src = t.photo; p.classList.remove('hidden'); } else p.classList.add('hidden'); }
+      initGeoCascade('edit-tch-div', 'edit-tch-dist', 'edit-tch-thana');
+      const dE = document.getElementById('edit-tch-div'), diE = document.getElementById('edit-tch-dist'), thE = document.getElementById('edit-tch-thana');
+      if (dE && t.geoDiv) { dE.value = t.geoDiv; dE.onchange(); } if (diE && t.geoDist) { diE.value = t.geoDist; diE.onchange(); } if (thE && t.geoThana) thE.value = t.geoThana;
+      document.getElementById('teacher-edit-modal').classList.remove('hidden');
+    },
     openTeacherDetail: id => {
       const t = st.teachers.find(x => x.id === id); if (!t) return; activeTdId = id;
       document.getElementById('td-photo').src = t.photo || 'logo.jpg'; document.getElementById('td-name').innerText = t.name; document.getElementById('td-role').innerText = `${t.role} • ${t.residenceType || ''}`;
-      document.getElementById('td-info').innerHTML = `<p><b>পিতা:</b> ${esc(t.father)}</p><p><b>মাতা:</b> ${esc(t.mother)}</p><p><b>মোবাইল:</b> ${esc(t.phone)}</p><p><b>NID/জন্ম নিবন্ধন:</b> ${esc(t.nidOrBirth)}</p><p><b>বেতন:</b> ৳${fmt(t.salary)}</p><p><b>ইমেইল:</b> ${esc(t.email || '-')}</p><p class="sm:col-span-2"><b>ঠিকানা:</b> ${esc(t.village)}, ${esc(t.postOffice)}, ${esc(t.geoThana)}, ${esc(t.geoDist)}, ${esc(t.geoDiv)}</p>`;
+      document.getElementById('td-info').innerHTML = `<p><b>পিতা:</b> ${esc(t.father)}</p><p><b>মাতা:</b> ${esc(t.mother)}</p><p><b>মোবাইল:</b> ${esc(t.phone)}</p><p><b>NID:</b> ${esc(t.nidOrBirth)}</p><p><b>বেতন:</b> ৳${fmt(t.salary)}</p><p><b>ইমেইল:</b> ${esc(t.email || '-')}</p><p class="sm:col-span-2"><b>ঠিকানা:</b> ${esc(t.village)}, ${esc(t.postOffice)}, ${esc(t.geoThana)}, ${esc(t.geoDist)}, ${esc(t.geoDiv)}</p>`;
       document.getElementById('td-sc-tid').value = t.id; document.getElementById('td-sc-email').value = t.email || '';
       document.getElementById('td-sched-form').classList.toggle('hidden', !ctx.isSuper());
       renderTdSchedList(); window.app.switchTdTab('info'); document.getElementById('teacher-detail-modal').classList.remove('hidden');
     },
-    switchTdTab: tab => {
-      document.getElementById('td-sec-info').classList.toggle('hidden', tab !== 'info'); document.getElementById('td-sec-sched').classList.toggle('hidden', tab !== 'sched');
-      document.getElementById('td-btn-info').className = `px-3 py-1.5 rounded-lg font-bold ${tab==='info'?'bg-emerald-700 text-white':'bg-slate-100 text-slate-700'}`;
-      document.getElementById('td-btn-sched').className = `px-3 py-1.5 rounded-lg font-bold ${tab==='sched'?'bg-blue-700 text-white':'bg-blue-50 text-blue-900'}`;
-    },
-    editSchedNote: async id => { const s = st.schedules.find(x => x.id === id); const note = await askInput('এই ঘন্টা/ক্লাস সম্পর্কে সুপার এডমিন নোট লিখুন:', s?.superNote || ''); if (note === null) return; await updateDoc(doc(db, 'teacher_schedules', id), { superNote: note }); toast('নোট সেভ হয়েছে!'); ctx.loadAll(); },
-    markMyTchAtt: async status => {
-      const dt = today(), em = ctx.myEmail(), t = st.teachers.find(x => x.email === em);
-      await setDoc(doc(db, 'teacher_attendance', `${dt}__${em.replace(/[^a-z0-9]/g,'_')}`), { date: dt, teacherId: t?.id || '', teacherEmail: em, teacherName: t?.name || em, status, time: new Date().toLocaleTimeString('bn-BD'), markedBy: em, createdAt: Date.now() });
-      toast(`আজকের হাজিরা (${status}) সেভ হয়েছে!`); ctx.loadAll();
-    },
-    markTchAttAdmin: async (tid, email, name, status) => {
-      const dt = ctx.val('tch-att-date') || today(), key = (email || tid).toLowerCase().replace(/[^a-z0-9]/g,'_');
-      await setDoc(doc(db, 'teacher_attendance', `${dt}__${key}`), { date: dt, teacherId: tid, teacherEmail: email.toLowerCase(), teacherName: name, status, time: new Date().toLocaleTimeString('bn-BD'), markedBy: ctx.myEmail(), createdAt: Date.now() });
-      toast(`${name}: ${status}`); ctx.loadAll();
-    },
+    switchTdTab: tab => { document.getElementById('td-sec-info').classList.toggle('hidden', tab !== 'info'); document.getElementById('td-sec-sched').classList.toggle('hidden', tab !== 'sched'); document.getElementById('td-btn-info').className = `px-3 py-1.5 rounded-lg font-bold ${tab==='info'?'bg-emerald-700 text-white':'bg-slate-100 text-slate-700'}`; document.getElementById('td-btn-sched').className = `px-3 py-1.5 rounded-lg font-bold ${tab==='sched'?'bg-blue-700 text-white':'bg-blue-50 text-blue-900'}`; },
+    editSchedNote: async id => { const s = st.schedules.find(x => x.id === id); const note = await askInput('সুপার এডমিন নোট লিখুন:', s?.superNote || ''); if (note === null) return; await updateDoc(doc(db, 'teacher_schedules', id), { superNote: note }); toast('নোট সেভ হয়েছে!'); ctx.loadAll(); },
+    markMyTchAtt: async status => { const dt = today(), em = ctx.myEmail(), t = st.teachers.find(x => x.email === em); await setDoc(doc(db, 'teacher_attendance', `${dt}__${em.replace(/[^a-z0-9]/g,'_')}`), { date: dt, teacherId: t?.id || '', teacherEmail: em, teacherName: t?.name || em, status, time: new Date().toLocaleTimeString('bn-BD'), markedBy: em, createdAt: Date.now() }); toast(`হাজিরা (${status}) সেভ হয়েছে!`); ctx.loadAll(); },
+    markTchAttAdmin: async (tid, email, name, status) => { const dt = ctx.val('tch-att-date') || today(), key = (email || tid).toLowerCase().replace(/[^a-z0-9]/g,'_'); await setDoc(doc(db, 'teacher_attendance', `${dt}__${key}`), { date: dt, teacherId: tid, teacherEmail: email.toLowerCase(), teacherName: name, status, time: new Date().toLocaleTimeString('bn-BD'), markedBy: ctx.myEmail(), createdAt: Date.now() }); toast(`${name}: ${status}`); ctx.loadAll(); },
     renderTchAttBoard, renderTchIndAtt,
-    makeTeacherAdmin: id => { const t = st.teachers.find(x => x.id === id); if (!t) return; window.app.openAdminTab('admins'); document.getElementById('ast-name').value = t.name || ''; document.getElementById('ast-email').value = t.email || ''; toast('নাম ও ইমেইল বসানো হয়েছে—পাসওয়ার্ড ও অনুমতি দিন!'); },
-    returnFromLeave: async () => { await setDoc(doc(db, 'teacher_leaves', ctx.myEmail()), { email: ctx.myEmail(), active: true, updatedAt: Date.now() }); toast('আপনি পুনরায় সক্রিয় হয়েছেন!'); ctx.loadAll(); }
+    makeTeacherAdmin: id => { const t = st.teachers.find(x => x.id === id); if (!t) return; window.app.openAdminTab('admins'); document.getElementById('ast-name').value = t.name || ''; document.getElementById('ast-email').value = t.email || ''; toast('নাম ও ইমেইল বসানো হয়েছে!'); },
+    returnFromLeave: async () => { await setDoc(doc(db, 'teacher_leaves', ctx.myEmail()), { email: ctx.myEmail(), active: true, updatedAt: Date.now() }); toast('পুনরায় সক্রিয় হয়েছেন!'); ctx.loadAll(); }
   });
 
   return { renderTeachers, renderMyLeaveStatus, ...resMod, renderTchAttBoard, fillTchIndDropdown, renderMySched, renderMyAttStatus };
