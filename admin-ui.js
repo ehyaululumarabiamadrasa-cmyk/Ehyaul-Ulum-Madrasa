@@ -40,7 +40,6 @@ export const adminHTML = `
         <div onclick="app.openAdminTab('teachers')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl border hover:border-blue-500"><p class="text-xs text-slate-500">মোট শিক্ষক (ছুটিতে: <span id="stat-leave-cnt">0</span>) ➔</p><p id="stat-teachers" class="text-xl font-bold text-blue-700">0</p></div>
         <div onclick="app.openAdminTab('admissions')" class="cursor-pointer hover:shadow-md transition bg-white p-4 rounded-xl border hover:border-amber-500"><p class="text-xs text-slate-500">অপেক্ষমাণ ভর্তি ➔</p><p id="stat-pending-adm" class="text-xl font-bold text-amber-600">0</p></div>
       </div>
-      <!-- শুধু সুপার এডমিন ও হিসাব-নিকাশ অনুমতিপ্রাপ্ত এডমিনের জন্য -->
       <div id="ov-accounts-row" class="hidden grid grid-cols-2 md:grid-cols-4 gap-3">
         <div onclick="app.openAdminTab('accounts')" class="cursor-pointer hover:shadow-md transition bg-emerald-50 p-4 rounded-xl border border-emerald-200"><p class="text-xs">পুরাতন স্থিতি (জের) ➔</p><p id="stat-old-net" class="text-lg font-bold text-emerald-900">৳ 0</p></div>
         <div onclick="app.openAdminTab('accounts')" class="cursor-pointer hover:shadow-md transition bg-blue-50 p-4 rounded-xl border border-blue-200"><p class="text-xs">বর্তমান আয় ➔</p><p id="stat-cur-in" class="text-lg font-bold text-blue-900">৳ 0</p></div>
@@ -104,4 +103,4 @@ export const adminHTML = `
       </form>
     </div>
   </div>
-`;ঞ
+`;
