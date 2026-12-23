@@ -12,7 +12,7 @@ import { getPrincipalSign } from "./public-forms.js";
 const st = {
   departments:[], students:[], teachers:[], hostel:[], donors:[], accounts:[], admissions:[],
   fees:[], onlineDon:[], corrections:[], results:[], messages:[], admins:[], notices:[], gallery:[],
-  attendance:[], leaves:[], templates:[], schedules:[], tchAtt:[]
+  attendance:[], holidays:[], leaves:[], templates:[], schedules:[], tchAtt:[]
 };
 
 let isSuper = false, myEmail = '', myPerms = [], stuMod, resTchMod, payMod, pendingSignData = null, loginTried = false;
@@ -40,17 +40,13 @@ export function setupAdmin(reloadPublic, reloadMedia) {
   setupIdCard(st);
   setupAdminActions(st, ctx);
 
-  function showAdminLoginUI() {
-    document.getElementById('public-pages-container').classList.add('hidden');
-    document.getElementById('admin-view').classList.remove('hidden');
-    window.app.toggleDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  function showAdminLoginUI() { document.getElementById('public-pages-container').classList.add('hidden'); document.getElementById('admin-view').classList.remove('hidden'); window.app.toggleDrawer(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   function showAdminTabUI(tab) {
     showAdminLoginUI();
     document.querySelectorAll('.admin-tab').forEach(el => el.classList.add('hidden'));
     document.getElementById('tab-' + tab).classList.remove('hidden');
     if (tab === 'students') { stuMod.renderFilteredStudents(); document.getElementById('stu-dept-view').classList.remove('hidden'); document.getElementById('stu-class-view').classList.add('hidden'); document.getElementById('stu-list-view').classList.add('hidden'); }
-    if (tab === 'attendance') stuMod.fillAttDepts();
+    if (tab === 'attendance') { stuMod.fillAttDepts(); stuMod.renderAttHistory(); }
     if (tab === 'results') resTchMod.fillRbDepts();
     if (tab === 'teachers') { resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); }
     if (tab === 'leave') { resTchMod.renderMySched(); resTchMod.renderMyAttStatus(); }
@@ -63,24 +59,14 @@ export function setupAdmin(reloadPublic, reloadMedia) {
       isSuper = false; myPerms = []; myEmail = '';
       adminLinks.classList.add('hidden'); superBtn.classList.add('hidden');
       document.getElementById('admin-login-box').classList.remove('hidden');
-      document.getElementById('admin-panel').classList.add('hidden');
-      return;
+      document.getElementById('admin-panel').classList.add('hidden'); return;
     }
     myEmail = (user.email || '').toLowerCase();
     isSuper = (myEmail === SUPER_ADMIN);
     if (!isSuper) {
       let allowed = false;
-      try {
-        const admSnap = await getDoc(doc(db, 'admins', myEmail));
-        if (admSnap.exists()) { allowed = true; myPerms = admSnap.data().permissions || ['overview']; }
-      } catch (err) { allowed = false; }
-      if (!allowed) {
-        loginTried = false;
-        await signOut(auth);
-        document.getElementById('login-error').innerText = 'এই ইমেইলটির এডমিন অনুমতি নেই বা বাতিল করা হয়েছে!';
-        toast('অনুমতি নেই বা ভুল এডমিন ইমেইল!', true);
-        return;
-      }
+      try { const s = await getDoc(doc(db, 'admins', myEmail)); if (s.exists()) { allowed = true; myPerms = s.data().permissions || ['overview']; } } catch (e) {}
+      if (!allowed) { loginTried = false; await signOut(auth); document.getElementById('login-error').innerText = 'এই ইমেইলটির এডমিন অনুমতি নেই!'; toast('অনুমতি নেই!', true); return; }
     } else myPerms = PERMS.map(p => p[0]);
 
     adminLinks.classList.remove('hidden');
@@ -97,69 +83,26 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     window.app.openAdminTab(firstTab);
   });
 
-  document.getElementById('login-form').addEventListener('submit', async e => {
-    e.preventDefault(); document.getElementById('login-error').innerText = '';
-    loginTried = true;
-    try { await signInWithEmailAndPassword(auth, val('login-email'), document.getElementById('login-pass').value); }
-    catch (err) {
-      loginTried = false;
-      document.getElementById('login-error').innerText = 'ইমেইল বা পাসওয়ার্ড ভুল হয়েছে!';
-      toast('ইমেইল বা পাসওয়ার্ড ভুল!', true);
-    }
-  });
-
+  document.getElementById('login-form').addEventListener('submit', async e => { e.preventDefault(); document.getElementById('login-error').innerText = ''; loginTried = true; try { await signInWithEmailAndPassword(auth, val('login-email'), document.getElementById('login-pass').value); } catch (err) { loginTried = false; document.getElementById('login-error').innerText = 'ইমেইল বা পাসওয়ার্ড ভুল!'; toast('ভুল তথ্য!', true); } });
   document.getElementById('assistant-form').addEventListener('submit', async e => {
     e.preventDefault(); if (!isSuper) return;
-    const email = val('ast-email').toLowerCase(), name = val('ast-name'), pass = document.getElementById('ast-pass').value;
-    const permissions = [...document.querySelectorAll('.ast-perm-chk:checked')].map(c => c.value);
-    try {
-      if (pass) { try { await createSecondaryAuthUser(email, pass); } catch (err) { if (err.code !== 'auth/email-already-in-use') throw err; } }
-      await setDoc(doc(db, 'admins', email), { name, email, role: 'assistant', permissions, createdAt: Date.now() });
-      e.target.reset(); toast('সহকারী এডমিন সেভ হয়েছে!'); loadAllAdminData();
-    } catch (err) { toast('ত্রুটি: ' + err.message, true); }
+    const email = val('ast-email').toLowerCase(), name = val('ast-name'), pass = document.getElementById('ast-pass').value, permissions = [...document.querySelectorAll('.ast-perm-chk:checked')].map(c => c.value);
+    try { if (pass) { try { await createSecondaryAuthUser(email, pass); } catch (err) { if (err.code !== 'auth/email-already-in-use') throw err; } } await setDoc(doc(db, 'admins', email), { name, email, role: 'assistant', permissions, createdAt: Date.now() }); e.target.reset(); toast('সহকারী এডমিন সেভ হয়েছে!'); loadAllAdminData(); } catch (err) { toast('ত্রুটি: ' + err.message, true); }
   });
 
-  document.getElementById('notice-form').addEventListener('submit', async e => {
-    e.preventDefault(); const f = document.getElementById('not-pdf').files[0]; let pdfData = '', pdfName = '';
-    if (f) { if (f.size > 720 * 1024) { toast('সরাসরি আপলোডের জন্য PDF ৭০০ কেবির কম হতে হবে', true); return; } pdfData = await readPdfData(f); pdfName = f.name; }
-    await add('notices', { date: val('not-date'), title: val('not-title'), body: val('not-body'), pdfData, pdfName, pdfUrl: val('not-pdf-url') }, e.target, 'not-date');
-  });
-
+  document.getElementById('notice-form').addEventListener('submit', async e => { e.preventDefault(); const f = document.getElementById('not-pdf').files[0]; let pdfData = '', pdfName = ''; if (f) { if (f.size > 720 * 1024) { toast('PDF ৭০০ কেবির কম হতে হবে', true); return; } pdfData = await readPdfData(f); pdfName = f.name; } await add('notices', { date: val('not-date'), title: val('not-title'), body: val('not-body'), pdfData, pdfName, pdfUrl: val('not-pdf-url') }, e.target, 'not-date'); });
   document.getElementById('gallery-form').addEventListener('submit', async e => { e.preventDefault(); const f = document.getElementById('gal-photo').files[0]; if (!f) return; const image = await compressPhoto(f, 720); await add('gallery', { title: val('gal-title'), image }, e.target); });
   document.getElementById('account-form').addEventListener('submit', e => { e.preventDefault(); add('accounts', { date:val('acc-date'), title:val('acc-title'), period:val('acc-period'), type:val('acc-type'), amount:Number(val('acc-amount')) }, e.target, 'acc-date'); });
   document.getElementById('hostel-form').addEventListener('submit', e => { e.preventDefault(); add('hostel', { name:val('hos-name'), dakhila:val('hos-dakhila'), room:val('hos-room'), fee:val('hos-fee') }, e.target); });
   document.getElementById('donor-form').addEventListener('submit', e => { e.preventDefault(); add('donors', { date:val('don-date'), name:val('don-name'), phone:val('don-phone'), type:val('don-type'), amount:Number(val('don-amount')) }, e.target, 'don-date'); });
-
-  document.getElementById('set-sign-file')?.addEventListener('change', async e => {
-    const f = e.target.files[0]; if (!f) return;
-    pendingSignData = await compressSignPng(f, 280);
-    const prev = document.getElementById('set-sign-preview'), empty = document.getElementById('set-sign-empty');
-    if (prev) { prev.src = pendingSignData; prev.classList.remove('hidden'); }
-    if (empty) empty.classList.add('hidden');
-    toast('স্বাক্ষর প্রস্তুত! এখন "সেটিংস সেভ করুন" চাপুন।');
-  });
-
-  document.getElementById('settings-form').addEventListener('submit', async e => {
-    e.preventDefault();
-    let finalSign = getPrincipalSign();
-    if (pendingSignData === '__CLEAR__') finalSign = ''; else if (pendingSignData) finalSign = pendingSignData;
-    await setDoc(doc(db, 'public_info', 'settings'), {
-      bkash:val('set-bkash'), nagad:val('set-nagad'), rocket:val('set-rocket'), paylink:val('set-paylink'),
-      address:val('set-address'), phone:val('set-phone'), email:val('set-email'), fb:val('set-fb'), wa:val('set-wa'),
-      about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'), principalSign: finalSign
-    }, { merge: true });
-    pendingSignData = null; await reloadPublic(); toast('সেটিংস সেভ হয়েছে!');
-  });
+  document.getElementById('set-sign-file')?.addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; pendingSignData = await compressSignPng(f, 280); const prev = document.getElementById('set-sign-preview'), empty = document.getElementById('set-sign-empty'); if (prev) { prev.src = pendingSignData; prev.classList.remove('hidden'); } if (empty) empty.classList.add('hidden'); toast('স্বাক্ষর প্রস্তুত! "সেটিংস সেভ করুন" চাপুন।'); });
+  document.getElementById('settings-form').addEventListener('submit', async e => { e.preventDefault(); let finalSign = getPrincipalSign(); if (pendingSignData === '__CLEAR__') finalSign = ''; else if (pendingSignData) finalSign = pendingSignData; await setDoc(doc(db, 'public_info', 'settings'), { bkash:val('set-bkash'), nagad:val('set-nagad'), rocket:val('set-rocket'), paylink:val('set-paylink'), address:val('set-address'), phone:val('set-phone'), email:val('set-email'), fb:val('set-fb'), wa:val('set-wa'), about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'), principalSign: finalSign }, { merge: true }); pendingSignData = null; await reloadPublic(); toast('সেটিংস সেভ হয়েছে!'); });
 
   Object.assign(window.app, {
     _showAdminLoginUI: showAdminLoginUI, _showAdminTabUI: showAdminTabUI,
     clearPrincipalSign: () => { pendingSignData = '__CLEAR__'; document.getElementById('set-sign-file').value = ''; document.getElementById('set-sign-preview')?.classList.add('hidden'); document.getElementById('set-sign-empty')?.classList.remove('hidden'); toast('স্বাক্ষর মুছে ফেলা হয়েছে।'); },
     openAdminLogin: () => { window.app.pushNav({ kind: 'adminLogin' }); showAdminLoginUI(); },
-    openAdminTab: tab => {
-      if (tab === 'admins' && !isSuper) { toast('শুধু সুপার এডমিন দেখতে পারবেন', true); return; }
-      if (tab !== 'leave' && tab !== 'admins' && !isSuper && !myPerms.includes(tab)) { toast('আপনার এই বিষয়ের অনুমতি নেই!', true); return; }
-      window.app.pushNav({ kind: 'adminTab', tab }); showAdminTabUI(tab);
-    },
+    openAdminTab: tab => { if (tab === 'admins' && !isSuper) { toast('শুধু সুপার এডমিন দেখতে পারবেন', true); return; } if (tab !== 'leave' && tab !== 'admins' && !isSuper && !myPerms.includes(tab)) { toast('অনুমতি নেই!', true); return; } window.app.pushNav({ kind: 'adminTab', tab }); showAdminTabUI(tab); },
     loadAllAdminData, renderAccounts: () => renderAccounts(st, val),
     adminLogout: async () => { await signOut(auth); window.app.openPage('home'); toast('লগআউট সম্পন্ন'); }
   });
@@ -167,18 +110,15 @@ export function setupAdmin(reloadPublic, reloadMedia) {
 
 async function loadAllAdminData() {
   try {
-    [st.departments, st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.notices, st.gallery, st.attendance, st.leaves, st.templates, st.schedules, st.tchAtt, st.admins] = await Promise.all([
+    [st.departments, st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.notices, st.gallery, st.attendance, st.holidays, st.leaves, st.templates, st.schedules, st.tchAtt, st.admins] = await Promise.all([
       fetchCol('departments'), fetchCol('students'), fetchCol('teachers'), fetchCol('hostel'), fetchCol('donors'),
       fetchCol('accounts'), fetchCol('admissions'), fetchCol('fee_payments'), fetchCol('online_donations'),
       fetchCol('correction_requests'), fetchCol('results'), fetchCol('messages'), fetchCol('notices'), fetchCol('gallery'),
-      fetchCol('attendance'), fetchCol('teacher_leaves'), fetchCol('exam_templates'), fetchCol('teacher_schedules'), fetchCol('teacher_attendance'),
+      fetchCol('attendance'), fetchCol('holidays'), fetchCol('teacher_leaves'), fetchCol('exam_templates'), fetchCol('teacher_schedules'), fetchCol('teacher_attendance'),
       isSuper ? fetchCol('admins') : Promise.resolve([])
     ]);
-    if (st.departments.length === 0 && isSuper) {
-      for (const name of ['কিতাব বিভাগ', 'নুরানী বিভাগ', 'নাজেরা বিভাগ', 'হিফজ বিভাগ']) await addDoc(collection(db, 'departments'), { name, classes: [], createdAt: Date.now() });
-      st.departments = await fetchCol('departments');
-    }
-    renderOverview(st, isSuper);
+    if (st.departments.length === 0 && isSuper) { for (const name of ['কিতাব বিভাগ', 'নুরানী বিভাগ', 'নাজেরা বিভাগ', 'হিফজ বিভাগ']) await addDoc(collection(db, 'departments'), { name, classes: [], createdAt: Date.now() }); st.departments = await fetchCol('departments'); }
+    renderOverview(st, isSuper, myPerms);
     stuMod.renderDeptCards(); stuMod.renderFilteredStudents(); stuMod.refreshClassIfOpen(); stuMod.renderAttHistory();
     resTchMod.renderTeachers(); resTchMod.renderMyLeaveStatus(); resTchMod.renderResults();
     resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); resTchMod.renderMySched(); resTchMod.renderMyAttStatus();
