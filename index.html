@@ -124,5 +124,14 @@
   </footer>
   <script type="module" src="app.js"></script>
   <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');</script>
-</body>
+<script>
+    setTimeout(async () => {
+      const box = document.getElementById('public-pages-container');
+      if (!box || box.innerHTML.trim()) return;
+      const files = ['./fb.js','./public-pages.js','./admission-ui.js','./public-forms.js','./result-print.js','./admin-stu-modals.js','./admin-stu-ui.js','./admin-att-ui.js','./admin-tabs-ui.js','./admin-pay-ui.js','./admin-ui.js','./admin-stu-att.js','./admin-stu-edit.js','./admin-stu-status.js','./admin-stu.js','./admin-res.js','./admin-res-tch.js','./admin-pay-rec.js','./admin-pay.js','./admin-att.js','./admin-render.js','./admin-actions.js','./id-card.js','./student-pdf.js','./admin.js','./app.js'];
+      const errs = [];
+      for (const f of files) { try { await import(f); } catch (err) { errs.push('<li><b>'+f+'</b>: '+err.message+'</li>'); } }
+      box.innerHTML = '<div class="p-4 bg-red-50 border-2 border-red-300 rounded-2xl text-red-800 text-xs space-y-1"><p class="font-bold text-sm">নিচের ফাইলটি ঠিক করতে হবে:</p><ul class="list-disc pl-5">'+(errs.join('') || '<li>পেজ রিফ্রেশ দিন</li>')+'</ul></div>';
+    }, 3000);
+                     </script> </body>
 </html>
