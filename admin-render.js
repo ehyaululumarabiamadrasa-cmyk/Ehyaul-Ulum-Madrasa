@@ -7,8 +7,9 @@ export const PERMS = [
   ['accounts','হিসাব-নিকাশ'], ['hostel','হোস্টেল ও দাতা'], ['messages','বার্তা'], ['settings','সেটিংস']
 ];
 
-export function renderOverview(st, isSuper) {
-  document.getElementById('stat-students').innerText = fmt(st.students.length) + ' জন';
+export function renderOverview(st, isSuper, myPerms = []) {
+  const activeStus = st.students.filter(s => !s.studentStatus || s.studentStatus === 'active');
+  document.getElementById('stat-students').innerText = fmt(activeStus.length) + ' জন';
   document.getElementById('stat-teachers').innerText = fmt(st.teachers.length) + ' জন';
   const tAtt = st.attendance.filter(a => a.date === today());
   document.getElementById('stat-att-p').innerText = fmt(tAtt.reduce((s, x) => s + Number(x.presentCount || 0), 0));
@@ -24,12 +25,18 @@ export function renderOverview(st, isSuper) {
   document.getElementById('stat-pending-adm').innerText = fmt(st.admissions.filter(a => a.status === 'অপেক্ষমাণ').length) + ' টি';
   document.getElementById('stat-pending-pay').innerText = fmt(st.fees.filter(f => f.status === 'অপেক্ষমাণ').length + st.onlineDon.filter(d => d.status === 'অপেক্ষমাণ').length) + ' টি';
   document.getElementById('stat-pending-cor').innerText = fmt(st.corrections.filter(c => c.status === 'অপেক্ষমাণ').length) + ' টি';
-  let oldN = 0, curI = 0, curO = 0;
-  st.accounts.forEach(a => { const v = Number(a.amount || 0); if (a.period === 'পুরাতন') oldN += (a.type === 'আয়' ? v : -v); else a.type === 'আয়' ? curI += v : curO += v; });
-  document.getElementById('stat-old-net').innerText = '৳ ' + fmt(oldN);
-  document.getElementById('stat-cur-in').innerText = '৳ ' + fmt(curI);
-  document.getElementById('stat-cur-out').innerText = '৳ ' + fmt(curO);
-  document.getElementById('stat-total-net').innerText = '৳ ' + fmt(oldN + curI - curO);
+
+  const canAcc = isSuper || (Array.isArray(myPerms) && myPerms.includes('accounts'));
+  const accRow = document.getElementById('ov-accounts-row');
+  if (accRow) accRow.classList.toggle('hidden', !canAcc);
+  if (canAcc) {
+    let oldN = 0, curI = 0, curO = 0;
+    st.accounts.forEach(a => { const v = Number(a.amount || 0); if (a.period === 'পুরাতন') oldN += (a.type === 'আয়' ? v : -v); else a.type === 'আয়' ? curI += v : curO += v; });
+    document.getElementById('stat-old-net').innerText = '৳ ' + fmt(oldN);
+    document.getElementById('stat-cur-in').innerText = '৳ ' + fmt(curI);
+    document.getElementById('stat-cur-out').innerText = '৳ ' + fmt(curO);
+    document.getElementById('stat-total-net').innerText = '৳ ' + fmt(oldN + curI - curO);
+  }
   document.getElementById('stat-hostel').innerText = fmt(st.hostel.length) + ' জন';
   document.getElementById('stat-donors-count').innerText = fmt(st.donors.length) + ' জন';
   document.getElementById('stat-msg-count').innerText = fmt(st.messages.length) + ' টি';
