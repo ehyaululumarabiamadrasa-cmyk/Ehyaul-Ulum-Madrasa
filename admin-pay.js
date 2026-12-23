@@ -52,10 +52,10 @@ export function setupPayments(st, ctx) {
   document.getElementById('cash-fee-form').addEventListener('submit', async e => {
     e.preventDefault();
     const sid = ctx.val('cf-stu-id'), s = st.students.find(x => x.id === sid); if (!s) return;
-    const dt = ctx.val('cf-date') || today(), recNo = ctx.val('cf-receipt'), m = ctx.val('cf-month'), yr = ctx.val('cf-year'), amt = Number(ctx.val('cf-amount')), colName = ctx.val('cf-collector'), note = ctx.val('cf-note');
-    const recData = { studentId: sid, name: s.name, dakhila: s.dakhila, roll: s.roll || '', deptName: s.deptName || '', className: s.className || '', month: m, year: yr, amount: amt, receiptNo: recNo, collectionDate: dt, date: dt, collectorName: colName, note, method: 'হাতে নগদ', trxId: recNo, status: 'পরিশোধিত', recorded: true, createdAt: Date.now() };
+    const dt = ctx.val('cf-date') || today(), recNo = ctx.val('cf-receipt'), m = ctx.val('cf-month'), yr = ctx.val('cf-year'), amt = Number(ctx.val('cf-amount')), colName = ctx.val('cf-collector'), note = ctx.val('cf-note'), method = ctx.val('cf-method') || 'হাতে নগদ';
+    const recData = { studentId: sid, name: s.name, dakhila: s.dakhila, roll: s.roll || '', deptName: s.deptName || '', className: s.className || '', month: m, year: yr, amount: amt, receiptNo: recNo, collectionDate: dt, date: dt, collectorName: colName, note, method, isManual: true, trxId: recNo, status: 'পরিশোধিত', recorded: true, createdAt: Date.now() };
     const docRef = await addDoc(collection(db, 'fee_payments'), recData);
-    await addDoc(collection(db, 'accounts'), { date: dt, title: `মাসিক বেতন - ${s.name} (${m} ${yr}, রশিদ: ${recNo})`, period: 'বর্তমান', type: 'আয়', amount: amt, createdAt: Date.now() });
+    await addDoc(collection(db, 'accounts'), { date: dt, title: `মাসিক বেতন (${method}) - ${s.name} (${m} ${yr}, রশিদ: ${recNo})`, period: 'বর্তমান', type: 'আয়', amount: amt, createdAt: Date.now() });
     await bumpReceipt();
     document.getElementById('cash-fee-modal').classList.add('hidden');
     toast('বেতন সংরক্ষিত হয়েছে!'); await ctx.loadAll();
@@ -64,11 +64,11 @@ export function setupPayments(st, ctx) {
 
   document.getElementById('cash-don-form').addEventListener('submit', async e => {
     e.preventDefault();
-    const dt = ctx.val('cdon-date') || today(), recNo = ctx.val('cdon-receipt'), name = ctx.val('cdon-name'), phone = ctx.val('cdon-phone'), type = ctx.val('cdon-type'), m = ctx.val('cdon-month'), yr = ctx.val('cdon-year'), amt = Number(ctx.val('cdon-amount')), colName = ctx.val('cdon-collector');
-    const recData = { name, phone, type, month: m, year: yr, amount: amt, receiptNo: recNo, collectionDate: dt, date: dt, collectorName: colName, method: 'হাতে নগদ', trxId: recNo, status: 'গৃহীত', recorded: true, createdAt: Date.now() };
+    const dt = ctx.val('cdon-date') || today(), recNo = ctx.val('cdon-receipt'), name = ctx.val('cdon-name'), phone = ctx.val('cdon-phone'), type = ctx.val('cdon-type'), method = ctx.val('cdon-method') || 'হাতে নগদ', m = ctx.val('cdon-month'), yr = ctx.val('cdon-year'), amt = Number(ctx.val('cdon-amount')), colName = ctx.val('cdon-collector');
+    const recData = { name, phone, type, month: m, year: yr, amount: amt, receiptNo: recNo, collectionDate: dt, date: dt, collectorName: colName, method, isManual: true, trxId: recNo, status: 'গৃহীত', recorded: true, createdAt: Date.now() };
     const docRef = await addDoc(collection(db, 'online_donations'), recData);
-    await addDoc(collection(db, 'donors'), { date: dt, name, phone, type: `${type} (${m} ${yr})`, amount: amt, createdAt: Date.now() });
-    await addDoc(collection(db, 'accounts'), { date: dt, title: `${type} - ${name} (রশিদ: ${recNo})`, period: 'বর্তমান', type: 'আয়', amount: amt, createdAt: Date.now() });
+    await addDoc(collection(db, 'donors'), { date: dt, name, phone, type: `${type} (${method}, ${m} ${yr})`, amount: amt, createdAt: Date.now() });
+    await addDoc(collection(db, 'accounts'), { date: dt, title: `${type} (${method}) - ${name} (রশিদ: ${recNo})`, period: 'বর্তমান', type: 'আয়', amount: amt, createdAt: Date.now() });
     await bumpReceipt(); e.target.reset(); document.getElementById('cdon-date').value = today();
     toast('দান/চাঁদা সংরক্ষিত হয়েছে!'); await ctx.loadAll(); suggestDonReceipt();
     showPayReceipt({ id: docRef.id, ...recData }, 'চাঁদা', paySet);
@@ -82,7 +82,7 @@ export function setupPayments(st, ctx) {
   function renderPayDepts() {
     document.getElementById('pay-cur-my-label').innerText = `${selMonth} ${selYear}`;
     document.getElementById('pay-dept-view').innerHTML = st.departments.map(d => {
-      const cnt = st.students.filter(s => s.deptName === d.name).length;
+      const cnt = st.students.filter(s => (!s.studentStatus || s.studentStatus === 'active') && s.deptName === d.name).length;
       return `<div onclick="app.selectPayDept('${d.id}')" class="cursor-pointer p-4 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-2xl transition"><h4 class="font-bold text-emerald-900">${esc(d.name)}</h4><p class="text-xs text-slate-600">জামাত: ${(d.classes||[]).length} টি | ছাত্র: ${fmt(cnt)} জন</p></div>`;
     }).join('');
   }
@@ -91,7 +91,7 @@ export function setupPayments(st, ctx) {
     if (!selDept) return;
     document.getElementById('pay-sel-dept-title').innerText = selDept.name;
     document.getElementById('pay-class-grid').innerHTML = (selDept.classes || []).map(c => {
-      const cnt = st.students.filter(s => s.deptName === selDept.name && s.className === c).length;
+      const cnt = st.students.filter(s => (!s.studentStatus || s.studentStatus === 'active') && s.deptName === selDept.name && s.className === c).length;
       return `<div onclick="app.selectPayClass('${esc(c)}')" class="cursor-pointer p-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl transition"><h4 class="font-bold text-blue-900">${esc(c)}</h4><p class="text-xs text-slate-600">শিক্ষার্থী: ${fmt(cnt)} জন</p></div>`;
     }).join('') || `<p class="col-span-full text-xs text-slate-500">কোনো জামাত নেই</p>`;
   }
@@ -100,7 +100,7 @@ export function setupPayments(st, ctx) {
     if (!selDept || !selCls) return;
     document.getElementById('pay-cur-my-label').innerText = `${selMonth} ${selYear}`;
     document.getElementById('pay-sel-cls-title').innerText = `${selDept.name} ➔ ${selCls} (${selMonth} ${selYear})`;
-    const list = st.students.filter(s => s.deptName === selDept.name && s.className === selCls);
+    const list = st.students.filter(s => (!s.studentStatus || s.studentStatus === 'active') && s.deptName === selDept.name && s.className === selCls);
     let paidCnt = 0;
     document.getElementById('pay-stu-tbody').innerHTML = list.map(s => {
       const rec = st.fees.find(f => (f.studentId === s.id || norm(f.dakhila) === norm(s.dakhila)) && matchMY(f, selMonth, selYear));
@@ -116,13 +116,13 @@ export function setupPayments(st, ctx) {
   }
 
   function renderCashDonHistory() {
-    document.getElementById('cash-don-history').innerHTML = st.onlineDon.filter(d => d.method === 'হাতে নগদ').map(d => `<tr class="border-b"><td class="p-2">${esc(d.collectionDate||d.date)}<br>রশিদ: <b>${esc(d.receiptNo||d.trxId)}</b></td><td class="p-2 font-bold">${esc(d.name)}<br>${esc(d.phone||'')}</td><td class="p-2">${esc(d.type)} (${esc(d.month||'')} ${esc(d.year||'')})</td><td class="p-2 font-bold text-emerald-800">৳ ${fmt(d.amount)}</td><td class="p-2">${esc(d.collectorName||'-')}</td><td class="p-2 space-x-1"><button onclick="app.openDonReceipt('${d.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">রশিদ</button><button onclick="app.delItem('online_donations','${d.id}')" class="text-red-600">মুছুন</button></td></tr>`).join('') || `<tr><td colspan="6" class="p-3 text-center text-slate-400">কোনো নগদ দান এন্ট্রি নেই</td></tr>`;
+    document.getElementById('cash-don-history').innerHTML = st.onlineDon.filter(d => d.isManual || d.method === 'হাতে নগদ').map(d => `<tr class="border-b"><td class="p-2">${esc(d.collectionDate||d.date)}<br>রশিদ: <b>${esc(d.receiptNo||d.trxId)}</b></td><td class="p-2 font-bold">${esc(d.name)}<br>${esc(d.phone||'')}</td><td class="p-2">${esc(d.type)} (${esc(d.method||'')})<br>${esc(d.month||'')} ${esc(d.year||'')}</td><td class="p-2 font-bold text-emerald-800">৳ ${fmt(d.amount)}</td><td class="p-2">${esc(d.collectorName||'-')}</td><td class="p-2 space-x-1"><button onclick="app.openDonReceipt('${d.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">রশিদ</button><button onclick="app.delItem('online_donations','${d.id}')" class="text-red-600">মুছুন</button></td></tr>`).join('') || `<tr><td colspan="6" class="p-3 text-center text-slate-400">কোনো এন্ট্রি নেই</td></tr>`;
   }
 
   function renderOnlineVerify() {
     document.getElementById('pay-v-badge').innerText = st.fees.filter(f => f.status === 'অপেক্ষমাণ').length + st.onlineDon.filter(d => d.status === 'অপেক্ষমাণ').length;
-    document.getElementById('fee-adm-body').innerHTML = st.fees.filter(f => f.method !== 'হাতে নগদ').map(f => `<tr class="border-b"><td class="p-2"><b>${esc(f.name)}</b> (${esc(f.dakhila)}/${esc(f.roll||'-')})</td><td class="p-2">${esc(f.month)} (${esc(f.className)})</td><td class="p-2">৳${fmt(f.amount)} (${esc(f.trxId)})</td><td class="p-2 font-bold">${esc(f.status)}</td><td class="p-2 space-x-1">${f.status!=='পরিশোধিত'?`<button onclick="app.verifyFee('${f.id}')" class="bg-emerald-600 text-white px-2 py-1 rounded">নিশ্চিত</button>`:`<button onclick="app.openFeeReceipt('${f.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">রশিদ</button>`}<button onclick="app.delItem('fee_payments','${f.id}')" class="text-red-600">মুছুন</button></td></tr>`).join('') || `<tr><td colspan="5" class="p-3 text-center text-slate-400">অনলাইন বেতন নেই</td></tr>`;
-    document.getElementById('don-adm-body').innerHTML = st.onlineDon.filter(d => d.method !== 'হাতে নগদ').map(d => `<tr class="border-b"><td class="p-2"><b>${esc(d.name)}</b> (${esc(d.phone)})</td><td class="p-2">${esc(d.type)}</td><td class="p-2">৳${fmt(d.amount)} (${esc(d.trxId)})</td><td class="p-2 font-bold">${esc(d.status)}</td><td class="p-2 space-x-1">${d.status!=='গৃহীত'?`<button onclick="app.verifyOnlineDon('${d.id}')" class="bg-emerald-600 text-white px-2 py-1 rounded">নিশ্চিত</button>`:`<button onclick="app.openDonReceipt('${d.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">রশিদ</button>`}<button onclick="app.delItem('online_donations','${d.id}')" class="text-red-600">মুছুন</button></td></tr>`).join('') || `<tr><td colspan="5" class="p-3 text-center text-slate-400">অনলাইন দান নেই</td></tr>`;
+    document.getElementById('fee-adm-body').innerHTML = st.fees.filter(f => !f.isManual && f.method !== 'হাতে নগদ').map(f => `<tr class="border-b"><td class="p-2"><b>${esc(f.name)}</b> (${esc(f.dakhila)}/${esc(f.roll||'-')})</td><td class="p-2">${esc(f.month)} (${esc(f.className)})</td><td class="p-2">৳${fmt(f.amount)} (${esc(f.method||'')} • ${esc(f.trxId)})</td><td class="p-2 font-bold">${esc(f.status)}</td><td class="p-2 space-x-1">${f.status!=='পরিশোধিত'?`<button onclick="app.verifyFee('${f.id}')" class="bg-emerald-600 text-white px-2 py-1 rounded">নিশ্চিত</button>`:`<button onclick="app.openFeeReceipt('${f.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">রশিদ</button>`}<button onclick="app.delItem('fee_payments','${f.id}')" class="text-red-600">মুছুন</button></td></tr>`).join('') || `<tr><td colspan="5" class="p-3 text-center text-slate-400">অনলাইন বেতন নেই</td></tr>`;
+    document.getElementById('don-adm-body').innerHTML = st.onlineDon.filter(d => !d.isManual && d.method !== 'হাতে নগদ').map(d => `<tr class="border-b"><td class="p-2"><b>${esc(d.name)}</b> (${esc(d.phone)})</td><td class="p-2">${esc(d.type)}</td><td class="p-2">৳${fmt(d.amount)} (${esc(d.method||'')} • ${esc(d.trxId)})</td><td class="p-2 font-bold">${esc(d.status)}</td><td class="p-2 space-x-1">${d.status!=='গৃহীত'?`<button onclick="app.verifyOnlineDon('${d.id}')" class="bg-emerald-600 text-white px-2 py-1 rounded">নিশ্চিত</button>`:`<button onclick="app.openDonReceipt('${d.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">রশিদ</button>`}<button onclick="app.delItem('online_donations','${d.id}')" class="text-red-600">মুছুন</button></td></tr>`).join('') || `<tr><td colspan="5" class="p-3 text-center text-slate-400">অনলাইন দান নেই</td></tr>`;
   }
 
   Object.assign(window.app, {
