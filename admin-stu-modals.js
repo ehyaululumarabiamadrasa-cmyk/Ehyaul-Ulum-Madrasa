@@ -14,6 +14,19 @@ export const adminStuModalsHTML = `
     </form>
   </div>
 
+  <div id="depart-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+    <form id="depart-form" class="bg-white w-full max-w-md rounded-2xl p-5 space-y-3 text-xs">
+      <div class="flex justify-between items-center border-b pb-2"><h4 id="dep-title" class="font-bold text-base text-emerald-900">বিদায়ী / কর্তনকৃত ছাত্র</h4><button type="button" onclick="document.getElementById('depart-modal').classList.add('hidden')" class="font-bold text-slate-500">✕</button></div>
+      <input id="dep-mode" type="hidden" /><input id="dep-stu-id" type="hidden" />
+      <p id="dep-stu-lbl" class="p-2 bg-slate-50 border rounded-xl font-bold text-slate-800 hidden"></p>
+      <div id="dep-pick-wrap" class="hidden"><label>শিক্ষার্থী নির্বাচন করুন *</label><select id="dep-stu-pick" class="w-full border rounded-lg px-2.5 py-2 bg-white mt-0.5"></select></div>
+      <div><label id="dep-date-lbl">তারিখ *</label><input id="dep-date" required type="date" class="w-full border rounded-lg px-2.5 py-2 mt-0.5 bg-white" /></div>
+      <div><label id="dep-dur-lbl">মাদ্রাসায় কতদিন পড়াশোনা করেছে *</label><input id="dep-dur" required type="text" placeholder="যেমন: ২০২২ থেকে ২০২৬ (৪ বছর)" class="w-full border rounded-lg px-2.5 py-2 mt-0.5" /></div>
+      <div><label>মন্তব্য / বিস্তারিত (ঐচ্ছিক)</label><input id="dep-note" type="text" placeholder="যেমন: সম্মানে বিদায় / অন্য মাদ্রাসায় গমন" class="w-full border rounded-lg px-2.5 py-2 mt-0.5" /></div>
+      <button type="submit" class="w-full bg-emerald-700 text-white font-bold py-2.5 rounded-xl">তালিকায় সংরক্ষণ করুন</button>
+    </form>
+  </div>
+
   <div id="student-edit-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
     <form id="student-edit-form" class="bg-white w-full max-w-2xl rounded-2xl p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center border-b pb-2"><h4 class="font-bold text-base text-emerald-800">শিক্ষার্থীর তথ্য ও ছবি সংশোধন</h4><button type="button" onclick="document.getElementById('student-edit-modal').classList.add('hidden')" class="font-bold text-slate-500">✕</button></div>
