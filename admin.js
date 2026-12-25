@@ -7,7 +7,7 @@ import { PERMS, renderOverview, renderAccounts, renderOtherAdminTabs } from "./a
 import { setupIdCard } from "./id-card.js";
 import { setupPayments } from "./admin-pay.js";
 import { compressSignPng, setupAdminActions } from "./admin-actions.js";
-import { getPrincipalSign } from "./public-forms.js";
+import { getPrincipalSign, getPublicSettings } from "./public-forms.js";
 
 const st = {
   departments:[], students:[], teachers:[], hostel:[], donors:[], accounts:[], admissions:[],
@@ -15,13 +15,16 @@ const st = {
   attendance:[], holidays:[], leaves:[], templates:[], schedules:[], tchAtt:[]
 };
 
-let isSuper = false, myEmail = '', myPerms = [], stuMod, resTchMod, payMod, pendingSignData = null, loginTried = false;
+let isSuper = false, myEmail = '', myPerms = [], allowedDepts = [], allowedClasses = [], stuMod, resTchMod, payMod, pendingSignData = null, loginTried = false;
 const val = id => (document.getElementById(id)?.value || '').trim();
 const readPdfData = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target.result); r.onerror = rej; r.readAsDataURL(file); });
 
 export function setupAdmin(reloadPublic, reloadMedia) {
   ['acc-date','don-date','not-date','att-date','lv-from','lv-to','tch-att-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today(); });
   document.getElementById('ast-perm-boxes').innerHTML = PERMS.map(([k, lbl]) => `<label class="flex items-center gap-1.5 cursor-pointer bg-slate-50 px-2 py-1.5 rounded border"><input type="checkbox" class="ast-perm-chk" value="${k}" ${k==='overview'?'checked':''} /> <span>${lbl}</span></label>`).join('');
+
+  const canAccessDept = d => isSuper || (allowedDepts.length === 0 && allowedClasses.length === 0) || allowedDepts.includes(d) || allowedClasses.some(x => x.startsWith(d + '::'));
+  const canAccessClass = (d, c) => isSuper || (allowedDepts.length === 0 && allowedClasses.length === 0) || allowedDepts.includes(d) || allowedClasses.includes(`${d}::${c}`);
 
   async function add(col, data, form, resetDate = null) {
     try {
@@ -33,7 +36,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     } catch (e) { toast('সংরক্ষণ ব্যর্থ!', true); }
   }
 
-  const ctx = { isSuper: () => isSuper, myEmail: () => myEmail, loadAll: loadAllAdminData, val, add, reloadMedia };
+  const ctx = { isSuper: () => isSuper, myEmail: () => myEmail, canAccessDept, canAccessClass, loadAll: loadAllAdminData, val, add, reloadMedia };
   stuMod = setupStudentAndAtt(st, ctx);
   resTchMod = setupTeacherAndResults(st, ctx);
   payMod = setupPayments(st, ctx);
@@ -51,13 +54,14 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     if (tab === 'teachers') { resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); }
     if (tab === 'leave') { resTchMod.renderMySched(); resTchMod.renderMyAttStatus(); }
     if (tab === 'payments') payMod.openPaymentsTab();
+    if (tab === 'settings') { const gp = document.getElementById('set-gate-pass'); if (gp && !gp.value) gp.value = getPublicSettings().gatePassTimes || ''; }
   }
 
   onAuthStateChanged(auth, async user => {
     const adminLinks = document.getElementById('drawer-admin-links'), superBtn = document.getElementById('nav-super-only');
     const pubToggle = document.getElementById('drawer-pub-toggle'), pubLinks = document.getElementById('drawer-public-links');
     if (!user) {
-      isSuper = false; myPerms = []; myEmail = '';
+      isSuper = false; myPerms = []; myEmail = ''; allowedDepts = []; allowedClasses = [];
       adminLinks.classList.add('hidden'); superBtn.classList.add('hidden');
       pubToggle?.classList.add('hidden'); pubLinks?.classList.remove('hidden');
       document.getElementById('admin-login-box').classList.remove('hidden');
@@ -67,9 +71,9 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     isSuper = (myEmail === SUPER_ADMIN);
     if (!isSuper) {
       let allowed = false;
-      try { const s = await getDoc(doc(db, 'admins', myEmail)); if (s.exists()) { allowed = true; myPerms = s.data().permissions || ['overview']; } } catch (e) {}
+      try { const s = await getDoc(doc(db, 'admins', myEmail)); if (s.exists()) { allowed = true; const d = s.data(); myPerms = d.permissions || ['overview']; allowedDepts = d.allowedDepts || []; allowedClasses = d.allowedClasses || []; } } catch (e) {}
       if (!allowed) { loginTried = false; await signOut(auth); document.getElementById('login-error').innerText = 'এই ইমেইলটির এডমিন অনুমতি নেই!'; toast('অনুমতি নেই!', true); return; }
-    } else myPerms = PERMS.map(p => p[0]);
+    } else { myPerms = PERMS.map(p => p[0]); allowedDepts = []; allowedClasses = []; }
 
     adminLinks.classList.remove('hidden'); superBtn.classList.toggle('hidden', !isSuper);
     pubToggle?.classList.remove('hidden'); pubLinks?.classList.add('hidden');
@@ -89,8 +93,11 @@ export function setupAdmin(reloadPublic, reloadMedia) {
   document.getElementById('login-form').addEventListener('submit', async e => { e.preventDefault(); document.getElementById('login-error').innerText = ''; loginTried = true; try { await signInWithEmailAndPassword(auth, val('login-email'), document.getElementById('login-pass').value); } catch (err) { loginTried = false; document.getElementById('login-error').innerText = 'ইমেইল বা পাসওয়ার্ড ভুল!'; toast('ভুল তথ্য!', true); } });
   document.getElementById('assistant-form').addEventListener('submit', async e => {
     e.preventDefault(); if (!isSuper) return;
-    const email = val('ast-email').toLowerCase(), name = val('ast-name'), pass = document.getElementById('ast-pass').value, permissions = [...document.querySelectorAll('.ast-perm-chk:checked')].map(c => c.value);
-    try { if (pass) { try { await createSecondaryAuthUser(email, pass); } catch (err) { if (err.code !== 'auth/email-already-in-use') throw err; } } await setDoc(doc(db, 'admins', email), { name, email, role: 'assistant', permissions, createdAt: Date.now() }); e.target.reset(); toast('সহকারী এডমিন সেভ হয়েছে!'); loadAllAdminData(); } catch (err) { toast('ত্রুটি: ' + err.message, true); }
+    const email = val('ast-email').toLowerCase(), name = val('ast-name'), pass = document.getElementById('ast-pass').value;
+    const permissions = [...document.querySelectorAll('.ast-perm-chk:checked')].map(c => c.value);
+    const aDepts = [...document.querySelectorAll('.ast-dept-chk:checked')].map(c => c.value);
+    const aCls = [...document.querySelectorAll('.ast-cls-chk:checked')].map(c => c.value);
+    try { if (pass) { try { await createSecondaryAuthUser(email, pass); } catch (err) { if (err.code !== 'auth/email-already-in-use') throw err; } } await setDoc(doc(db, 'admins', email), { name, email, role: 'assistant', permissions, allowedDepts: aDepts, allowedClasses: aCls, createdAt: Date.now() }); e.target.reset(); toast('সহকারী এডমিন সেভ হয়েছে!'); loadAllAdminData(); } catch (err) { toast('ত্রুটি: ' + err.message, true); }
   });
 
   document.getElementById('notice-form').addEventListener('submit', async e => { e.preventDefault(); const f = document.getElementById('not-pdf').files[0]; let pdfData = '', pdfName = ''; if (f) { if (f.size > 720 * 1024) { toast('PDF ৭০০ কেবির কম হতে হবে', true); return; } pdfData = await readPdfData(f); pdfName = f.name; } await add('notices', { date: val('not-date'), title: val('not-title'), body: val('not-body'), pdfData, pdfName, pdfUrl: val('not-pdf-url') }, e.target, 'not-date'); });
@@ -107,7 +114,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
       bkash:val('set-bkash'), nagad:val('set-nagad'), rocket:val('set-rocket'), paylink:val('set-paylink'),
       bankName:val('set-bank-name'), bankTitle:val('set-bank-title'), bankNo:val('set-bank-no'), bankRouting:val('set-bank-routing'),
       address:val('set-address'), phone:val('set-phone'), email:val('set-email'), fb:val('set-fb'), wa:val('set-wa'),
-      about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'), principalSign: finalSign
+      gatePassTimes:val('set-gate-pass'), about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'), principalSign: finalSign
     }, { merge: true });
     pendingSignData = null; await reloadPublic(); toast('সেটিংস সেভ হয়েছে!');
   });
@@ -134,7 +141,12 @@ async function loadAllAdminData() {
       isSuper ? fetchCol('admins') : Promise.resolve([])
     ]);
     if (st.departments.length === 0 && isSuper) { for (const name of ['কিতাব বিভাগ', 'নুরানী বিভাগ', 'নাজেরা বিভাগ', 'হিফজ বিভাগ']) await addDoc(collection(db, 'departments'), { name, classes: [], createdAt: Date.now() }); st.departments = await fetchCol('departments'); }
-    renderOverview(st, isSuper, myPerms);
+    if (isSuper) {
+      document.getElementById('ast-dept-boxes').innerHTML = st.departments.map(d => `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ast-dept-chk" value="${d.name}" /> <span>${d.name}</span></label>`).join('');
+      const clsHtml = []; st.departments.forEach(d => (d.classes || []).forEach(c => clsHtml.push(`<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ast-cls-chk" value="${d.name}::${c}" /> <span>${c} <small class="text-slate-400">(${d.name})</small></span></label>`)));
+      document.getElementById('ast-class-boxes').innerHTML = clsHtml.join('');
+    }
+    renderOverview(st, isSuper, myPerms, { canAccessClass: (d, c) => isSuper || (allowedDepts.length === 0 && allowedClasses.length === 0) || allowedDepts.includes(d) || allowedClasses.includes(`${d}::${c}`) });
     stuMod.renderDeptCards(); stuMod.renderFilteredStudents(); stuMod.refreshClassIfOpen(); stuMod.renderAttHistory();
     resTchMod.renderTeachers(); resTchMod.renderMyLeaveStatus(); resTchMod.renderResults();
     resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); resTchMod.renderMySched(); resTchMod.renderMyAttStatus();
