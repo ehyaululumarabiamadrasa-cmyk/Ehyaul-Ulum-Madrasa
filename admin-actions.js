@@ -26,6 +26,8 @@ export function setupAdminActions(st, ctx) {
       document.getElementById('ast-email').value = a.email || '';
       document.getElementById('ast-pass').value = '';
       document.querySelectorAll('.ast-perm-chk').forEach(c => c.checked = (a.permissions || []).includes(c.value));
+      document.querySelectorAll('.ast-dept-chk').forEach(c => c.checked = (a.allowedDepts || []).includes(c.value));
+      document.querySelectorAll('.ast-cls-chk').forEach(c => c.checked = (a.allowedClasses || []).includes(c.value));
       toast('অনুমতি পরিবর্তন করে সেভ চাপুন');
     },
     approveAdmission: async id => {
