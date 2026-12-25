@@ -1,4 +1,4 @@
-import { db, esc, fmt, today, toast, compressPhoto, openPhotoCropper, askInput } from "./fb.js";
+import { db, esc, fmt, today, toast, compressPhoto, openPhotoCropper, askInput, openPhoneActions } from "./fb.js";
 import { initGeoCascade } from "./bd-geo.js";
 import { doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupResults } from "./admin-res.js";
@@ -66,11 +66,11 @@ export function setupTeacherAndResults(st, ctx) {
   function renderTeachers() {
     document.getElementById('tch-list-body').innerHTML = st.teachers.map(t => {
       const lv = t.email ? st.leaves.find(l => l.email === t.email) : null;
-      return `<tr class="border-b"><td class="p-2"><div class="flex items-center gap-2 min-w-[140px]">${t.photo ? `<img src="${t.photo}" class="w-10 h-11 object-cover rounded border shrink-0" />` : ''}<div><button onclick="app.openTeacherDetail('${t.id}')" class="text-left font-bold text-blue-800 hover:underline">${esc(t.name)}</button> ${lv && lv.active===false ? `<span class="text-[10px] bg-red-100 text-red-700 px-1.5 rounded">ছুটিতে</span>` : ''}<br><span class="text-slate-500">পিতা: ${esc(t.father || '-')}</span></div></div></td>
+      return `<tr class="border-b hover:bg-slate-50"><td class="p-2"><div class="flex items-center gap-2 min-w-[140px]">${t.photo ? `<img src="${t.photo}" class="w-10 h-11 object-cover rounded border shrink-0" />` : ''}<div><button onclick="app.openTeacherDetail('${t.id}')" class="text-left font-bold text-blue-800 hover:underline">${esc(t.name)}</button> ${lv && lv.active===false ? `<span class="text-[10px] bg-red-100 text-red-700 px-1.5 rounded">ছুটিতে</span>` : ''}<br><span class="text-slate-500">পিতা: ${esc(t.father || '-')}</span></div></div></td>
         <td class="p-2"><b>${esc(t.role)}</b><br>${esc(t.residenceType || '')} • ৳${fmt(t.salary)}</td>
         <td class="p-2">${esc(t.village || '')}, ${esc(t.geoThana || '')}, ${esc(t.geoDist || '')}</td>
         <td class="p-2">${esc(t.phone)}<br><span class="text-slate-500">NID: ${esc(t.nidOrBirth || '-')}</span></td>
-        <td class="p-2 space-x-1 whitespace-nowrap"><button onclick="app.openTeacherDetail('${t.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded">বিস্তারিত</button><button onclick="app.editTeacher('${t.id}')" class="bg-amber-100 text-amber-900 px-2 py-1 rounded font-bold">এডিট</button>${ctx.isSuper() ? `<button onclick="app.makeTeacherAdmin('${t.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">এডমিন</button>` : ''}<button onclick="app.delItem('teachers','${t.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
+        <td class="p-2 text-center align-top"><button onclick="app.openTchMenu('${t.id}')" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-800 font-bold text-lg border border-slate-300 shadow-sm">⋮</button></td></tr>`;
     }).join('') || `<tr><td colspan="5" class="p-3 text-center text-slate-400">কোনো শিক্ষক নেই</td></tr>`;
     document.getElementById('tch-leaves-list').innerHTML = st.leaves.map(l => `<div class="p-2.5 rounded-xl border ${l.active===false?'bg-red-50 border-red-200':'bg-emerald-50 border-emerald-200'}"><b>${esc(l.name || l.email)}</b> — ${l.active===false ? `<span class="text-red-700 font-bold">🔴 ছুটিতে (${esc(l.leaveType)}: ${esc(l.note)}, ${esc(l.from)} হতে ${esc(l.to)})</span>` : `<span class="text-emerald-700 font-bold">🟢 সক্রিয়</span>`}</div>`).join('') || `<p class="text-slate-400">কোনো ছুটির তথ্য নেই</p>`;
     if (activeTdId && !document.getElementById('teacher-detail-modal').classList.contains('hidden')) renderTdSchedList();
@@ -95,6 +95,28 @@ export function setupTeacherAndResults(st, ctx) {
   function renderMyLeaveStatus() { const lv = st.leaves.find(l => l.email === ctx.myEmail()), isOff = lv && lv.active === false; document.getElementById('admin-my-status').innerText = isOff ? '🔴 ছুটিতে' : '🟢 সক্রিয়'; document.getElementById('admin-my-status').className = `ml-1 text-xs px-2 py-0.5 rounded-full ${isOff ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'}`; document.getElementById('my-leave-status-box').innerText = isOff ? `ছুটিতে আছেন (${lv.leaveType}: ${lv.note})` : 'আপনার অ্যাক্টিভিটি সক্রিয় রয়েছে।'; }
 
   Object.assign(window.app, {
+    openTchMenu: id => {
+      const t = st.teachers.find(x => x.id === id); if (!t) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 no-print';
+      wrap.innerHTML = `<div class="bg-white w-full max-w-xs rounded-2xl p-4 shadow-2xl space-y-2 text-xs font-bold">
+        <div class="flex justify-between items-center border-b pb-2 mb-1"><div><p class="text-sm text-emerald-900">${esc(t.name)}</p><p class="text-[11px] font-normal text-slate-500">${esc(t.role || '')} | ${esc(t.phone || '')}</p></div><button id="tm-x" class="bg-slate-100 px-2.5 py-1 rounded-lg text-slate-600">✕</button></div>
+        <button data-act="det" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-emerald-50 text-emerald-900">📋 বিস্তারিত ও পাঠদান রুটিন</button>
+        <button data-act="edit" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-50 text-amber-900">✏️ শিক্ষকের তথ্য এডিট</button>
+        <button data-act="call" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-100 text-slate-800">📞 কল / কপি / শেয়ার</button>
+        ${ctx.isSuper() ? `<button data-act="adm" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-blue-50 text-blue-900">🔑 সহকারী এডমিন বানান</button>` : ''}
+        <button data-act="del" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-red-50 text-red-700">🗑️ শিক্ষক মুছুন</button>
+      </div>`;
+      document.body.appendChild(wrap);
+      const close = () => wrap.remove();
+      wrap.querySelector('#tm-x').onclick = close; wrap.onclick = e => { if (e.target === wrap) close(); };
+      wrap.querySelectorAll('button[data-act]').forEach(b => b.onclick = () => {
+        const a = b.dataset.act; close();
+        if (a==='det') window.app.openTeacherDetail(id); else if (a==='edit') window.app.editTeacher(id);
+        else if (a==='call') openPhoneActions(t.phone, t.name); else if (a==='adm') window.app.makeTeacherAdmin(id);
+        else if (a==='del') window.app.delItem('teachers', id);
+      });
+    },
     editTeacher: id => {
       const t = st.teachers.find(x => x.id === id); if (!t) return; editTchPhoto = '';
       ['id','name','role','father','mother','phone','salary','email'].forEach(k => setVal('edit-tch-'+k, t[k] || ''));
