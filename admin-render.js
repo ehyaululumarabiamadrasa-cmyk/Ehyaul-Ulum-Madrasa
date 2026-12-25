@@ -7,11 +7,11 @@ export const PERMS = [
   ['accounts','হিসাব-নিকাশ'], ['hostel','হোস্টেল ও দাতা'], ['messages','বার্তা'], ['settings','সেটিংস']
 ];
 
-export function renderOverview(st, isSuper, myPerms = []) {
-  const activeStus = st.students.filter(s => !s.studentStatus || s.studentStatus === 'active');
+export function renderOverview(st, isSuper, myPerms = [], scope = null) {
+  const activeStus = st.students.filter(s => (!s.studentStatus || s.studentStatus === 'active') && (!scope || scope.canAccessClass(s.deptName, s.className)));
   document.getElementById('stat-students').innerText = fmt(activeStus.length) + ' জন';
   document.getElementById('stat-teachers').innerText = fmt(st.teachers.length) + ' জন';
-  const tAtt = st.attendance.filter(a => a.date === today());
+  const tAtt = st.attendance.filter(a => a.date === today() && (!scope || scope.canAccessClass(a.deptName, a.className)));
   document.getElementById('stat-att-p').innerText = fmt(tAtt.reduce((s, x) => s + Number(x.presentCount || 0), 0));
   document.getElementById('stat-att-a').innerText = fmt(tAtt.reduce((s, x) => s + Number(x.absentCount || 0), 0));
   const onLeave = st.leaves.filter(l => l.active === false);
@@ -58,6 +58,11 @@ export function renderOtherAdminTabs(st, isSuper, val) {
   document.getElementById('msg-list-body').innerHTML = st.messages.map(m => `<div class="p-3 bg-slate-50 rounded-xl border flex justify-between"><div><p class="font-bold text-sm text-emerald-800">${esc(m.name)} (${esc(m.phone)})</p><p class="text-sm mt-1">${esc(m.text)}</p></div><button onclick="app.delItem('messages','${m.id}')" class="text-xs text-red-600">মুছুন</button></div>`).join('') || `<p class="text-sm text-slate-400 text-center">বার্তা নেই</p>`;
   if (isSuper) {
     const pMap = Object.fromEntries(PERMS);
-    document.getElementById('ast-list-body').innerHTML = st.admins.map(a => { const lv = st.leaves.find(l => l.email === a.email); const pNames = (a.permissions || []).map(k => pMap[k] || k).join(', '); return `<tr class="border-b"><td class="p-2"><b>${esc(a.name)}</b><br>${esc(a.email)}</td><td class="p-2 text-[11px] max-w-xs">${esc(pNames)}</td><td class="p-2">${lv && lv.active===false ? `<span class="text-red-600 font-bold">ছুটিতে (${esc(lv.leaveType)})</span>` : `<span class="text-emerald-700 font-bold">সক্রিয়</span>`}</td><td class="p-2 space-x-1"><button onclick="app.editAssistantPerms('${a.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">অনুমতি</button><button onclick="app.delItem('admins','${a.id}')" class="text-red-600">বাতিল</button></td></tr>`; }).join('') || `<tr><td colspan="4" class="p-3 text-center text-slate-400">কোনো সহকারী এডমিন নেই</td></tr>`;
+    document.getElementById('ast-list-body').innerHTML = st.admins.map(a => {
+      const lv = st.leaves.find(l => l.email === a.email);
+      const pNames = (a.permissions || []).map(k => pMap[k] || k).join(', ');
+      const scopeTxt = [...(a.allowedDepts || []), ...(a.allowedClasses || []).map(x => x.replace('::', ': '))].join(', ') || 'সকল বিভাগ ও জামাত';
+      return `<tr class="border-b"><td class="p-2"><b>${esc(a.name)}</b><br>${esc(a.email)}</td><td class="p-2 text-[11px] max-w-xs">${esc(pNames)}<br><span class="text-blue-700 font-semibold">এলাকা: ${esc(scopeTxt)}</span></td><td class="p-2">${lv && lv.active===false ? `<span class="text-red-600 font-bold">ছুটিতে</span>` : `<span class="text-emerald-700 font-bold">সক্রিয়</span>`}</td><td class="p-2 space-x-1"><button onclick="app.editAssistantPerms('${a.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">অনুমতি</button><button onclick="app.delItem('admins','${a.id}')" class="text-red-600">বাতিল</button></td></tr>`;
+    }).join('') || `<tr><td colspan="4" class="p-3 text-center text-slate-400">কোনো সহকারী এডমিন নেই</td></tr>`;
   }
 }
