@@ -53,7 +53,8 @@ export const adminStuModalsHTML = `
         <div><label>গ্রাম</label><input id="edit-stu-vill" class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>ধরন</label><select id="edit-stu-res" class="w-full border rounded-lg px-2 py-1.5 bg-white"><option>আবাসিক</option><option>অনাবাসিক</option><option>ডে কেয়ার</option></select></div>
         <div><label>ছাত্র অবস্থা</label><select id="edit-stu-type" class="w-full border rounded-lg px-2 py-1.5 bg-white"><option>নতুন ছাত্র</option><option>পুরাতন ছাত্র</option></select></div>
-        <div class="col-span-2 flex items-center gap-2"><img id="edit-stu-photo-prev" class="w-10 h-12 object-cover rounded border hidden" /><div class="flex-1"><label>ছবি পরিবর্তন ও ক্রপ</label><input id="edit-stu-photo" type="file" accept="image/*" class="w-full border rounded-lg px-2 py-1" /></div></div>
+        <div class="col-span-2 md:col-span-3"><label class="text-amber-800 font-bold">🚪 গেট পাশের সময় (এই ছাত্রের জন্য আলাদা — খালি রাখলে সাধারণ নিয়ম)</label><input id="edit-stu-gate-pass" placeholder="যেমন: প্রতি বৃহস্পতিবার বিকাল ৪:০০ - ৫:০০" class="w-full border rounded-lg px-2 py-1.5 bg-amber-50/40" /></div>
+        <div class="col-span-2 md:col-span-3 flex items-center gap-2"><img id="edit-stu-photo-prev" class="w-10 h-12 object-cover rounded border hidden" /><div class="flex-1"><label>ছবি পরিবর্তন ও ক্রপ</label><input id="edit-stu-photo" type="file" accept="image/*" class="w-full border rounded-lg px-2 py-1" /></div></div>
       </div>
       <button type="submit" class="w-full bg-emerald-700 text-white font-bold py-2.5 rounded-xl">সংশোধন সেভ করুন</button>
     </form>
