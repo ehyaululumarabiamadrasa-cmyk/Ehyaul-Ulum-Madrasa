@@ -2,7 +2,6 @@ import { adminStuModalsHTML } from "./admin-stu-modals.js";
 
 export const adminStudentsHTML = `
   <div id="tab-students" class="admin-tab hidden space-y-4">
-    <!-- একটি বক্সের ভেতরে শিক্ষার্থী ধরন নির্বাচন -->
     <div class="bg-white p-3 rounded-2xl border shadow-sm space-y-2 text-xs">
       <button onclick="document.getElementById('stu-mode-menu').classList.toggle('hidden')" class="w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold border border-emerald-200">
         <span>📂 শিক্ষার্থীর তালিকা বাছাই করুন: <b id="stu-mode-cur-lbl" class="text-blue-800">📚 অধ্যয়নরত শিক্ষার্থী</b></span>
@@ -16,17 +15,10 @@ export const adminStudentsHTML = `
     </div>
 
     <div id="stu-mode-active" class="space-y-4">
-      <!-- সুন্দর সার্চ বার ও উন্নত ফিল্টার -->
       <div class="bg-white p-4 rounded-2xl border shadow-sm space-y-3">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <h3 class="font-bold text-emerald-800 text-sm">🔍 শিক্ষার্থী অনুসন্ধান</h3>
-          <span id="stu-filter-count" class="text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold">মোট: ০ জন</span>
-        </div>
+        <div class="flex flex-wrap justify-between items-center gap-2"><h3 class="font-bold text-emerald-800 text-sm">🔍 শিক্ষার্থী অনুসন্ধান</h3><span id="stu-filter-count" class="text-xs bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full font-bold">মোট: ০ জন</span></div>
         <div class="flex flex-wrap gap-2 text-xs">
-          <div class="flex-1 min-w-[200px] flex items-center border border-slate-300 rounded-2xl px-3 bg-slate-50 focus-within:bg-white focus-within:border-emerald-600">
-            <span class="mr-2">🔍</span>
-            <input id="stu-search" oninput="app.renderFilteredStudents()" type="text" placeholder="নাম (রমজান) বা ফরম নং লিখুন..." class="w-full py-2.5 bg-transparent focus:outline-none" />
-          </div>
+          <div class="flex-1 min-w-[200px] flex items-center border border-slate-300 rounded-2xl px-3 bg-slate-50 focus-within:bg-white focus-within:border-emerald-600"><span class="mr-2">🔍</span><input id="stu-search" oninput="app.renderFilteredStudents()" type="text" placeholder="নাম (রমজান) বা ফরম নং লিখুন..." class="w-full py-2.5 bg-transparent focus:outline-none" /></div>
           <button onclick="document.getElementById('stu-adv-filter').classList.toggle('hidden')" class="bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 px-3.5 py-2 rounded-2xl font-bold">🎛️ ফিল্টার ▼</button>
           <button onclick="app.resetStuFilter()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-2xl font-bold">✕ রিসেট</button>
         </div>
@@ -42,10 +34,7 @@ export const adminStudentsHTML = `
       <div id="stu-dept-view" class="bg-white p-4 rounded-2xl border space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
           <h3 class="font-bold text-lg text-emerald-800">📚 বিভাগ সমূহ</h3>
-          <div class="flex flex-wrap gap-2 items-center">
-            <button onclick="app.printStudentsList('all')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🖨️ সকল শিক্ষার্থী প্রিন্ট</button>
-            <form id="add-dept-form" class="hidden flex gap-1.5"><input id="new-dept-name" required type="text" placeholder="নতুন বিভাগ..." class="border rounded-lg px-2.5 py-1.5 text-xs" /><button type="submit" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ যোগ</button></form>
-          </div>
+          <div class="flex flex-wrap gap-2 items-center"><button onclick="app.printStudentsList('all')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🖨️ সকল শিক্ষার্থী প্রিন্ট</button><form id="add-dept-form" class="hidden flex gap-1.5"><input id="new-dept-name" required type="text" placeholder="নতুন বিভাগ..." class="border rounded-lg px-2.5 py-1.5 text-xs" /><button type="submit" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ যোগ</button></form></div>
         </div>
         <div id="dept-cards-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
       </div>
@@ -53,10 +42,7 @@ export const adminStudentsHTML = `
       <div id="stu-class-view" class="hidden bg-white p-4 rounded-2xl border space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
           <div class="flex items-center gap-2"><button onclick="app.showDeptList()" class="bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-lg text-xs font-bold">← বিভাগ সমূহ</button><h3 id="sel-dept-title" class="font-bold text-lg text-emerald-800"></h3></div>
-          <div class="flex flex-wrap gap-2 items-center">
-            <button onclick="app.printStudentsList('dept')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🖨️ বিভাগ প্রিন্ট</button>
-            <form id="add-class-form" class="flex gap-1.5"><input id="new-class-name" required type="text" placeholder="নতুন জামাত..." class="border rounded-lg px-2.5 py-1.5 text-xs" /><button type="submit" class="bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ যোগ</button></form>
-          </div>
+          <div class="flex flex-wrap gap-2 items-center"><button onclick="app.printStudentsList('dept')" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🖨️ বিভাগ প্রিন্ট</button><form id="add-class-form" class="flex gap-1.5"><input id="new-class-name" required type="text" placeholder="নতুন জামাত..." class="border rounded-lg px-2.5 py-1.5 text-xs" /><button type="submit" class="bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ যোগ</button></form></div>
         </div>
         <p class="text-[11px] text-slate-500">জামাতের স্তর সাজাতে কার্ড টেনে (Drag) অথবা ⬆️ ⬇️ বাটনে ক্লিক করুন।</p>
         <div id="class-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
@@ -92,8 +78,9 @@ export const adminStudentsHTML = `
             <select id="stu-thana" required class="border rounded-lg px-2.5 py-2 bg-white"></select>
             <input id="stu-po" required type="text" placeholder="পোস্ট অফিস *" class="border rounded-lg px-2.5 py-2 bg-white" />
             <input id="stu-vill" required type="text" placeholder="গ্রাম *" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-gate-pass" type="text" placeholder="গেট পাশের সময় (ঐচ্ছিক)" class="border rounded-lg px-2.5 py-2 bg-amber-50/40" />
             <div class="flex items-center gap-3 px-2 bg-white border rounded-lg"><label class="flex items-center gap-1"><input type="radio" name="stu-type" value="নতুন ছাত্র" checked /> নতুন</label><label class="flex items-center gap-1"><input type="radio" name="stu-type" value="পুরাতন ছাত্র" /> পুরাতন</label></div>
-            <div class="flex items-center gap-2 bg-white border rounded-lg px-2 py-1"><img id="stu-photo-prev" class="w-8 h-9 object-cover rounded border hidden" /><input id="stu-photo" type="file" accept="image/*" class="text-xs w-full" /></div>
+            <div class="md:col-span-2 flex items-center gap-2 bg-white border rounded-lg px-2 py-1"><img id="stu-photo-prev" class="w-8 h-9 object-cover rounded border hidden" /><span class="text-slate-500">ছবি:</span><input id="stu-photo" type="file" accept="image/*" class="text-xs w-full" /></div>
           </div>
           <button type="submit" class="bg-emerald-700 text-white px-5 py-2 rounded-xl font-bold">শিক্ষার্থী সেভ করুন</button>
         </form>
