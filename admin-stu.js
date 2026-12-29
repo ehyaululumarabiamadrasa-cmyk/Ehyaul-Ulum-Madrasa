@@ -1,4 +1,4 @@
-import { db, esc, fmt, today, toast, openPhotoCropper, openPhoneActions } from "./fb.js";
+import { db, esc, fmt, today, toast, openPhotoCropper, openPhoneActions, askInput } from "./fb.js";
 import { initGeoCascade } from "./bd-geo.js";
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupStuAttAndProm } from "./admin-stu-att.js";
@@ -35,7 +35,8 @@ export function setupStudentAndAtt(st, ctx) {
       name: ctx.val('stu-name'), father: ctx.val('stu-father'), mother: ctx.val('stu-mother'), dob: ctx.val('stu-dob'),
       dakhila: ctx.val('stu-dakhila'), roll: ctx.val('stu-roll'), academicYear: ctx.val('stu-year') || '২০২৬',
       admissionDate: ctx.val('stu-adm-date') || today(), monthlyFee: ctx.val('stu-fee'), bloodGroup: ctx.val('stu-blood'),
-      nidOrBirth: ctx.val('stu-nid'), phone: ctx.val('stu-phone'), residenceType: ctx.val('stu-res'), studentType: sType, studentStatus: 'active',
+      nidOrBirth: ctx.val('stu-nid'), phone: ctx.val('stu-phone'), residenceType: ctx.val('stu-res'), studentType: sType,
+      studentStatus: 'active', gatePassTime: ctx.val('stu-gate-pass'),
       geoDiv: ctx.val('stu-div'), geoDist: ctx.val('stu-dist'), geoThana: ctx.val('stu-thana'), postOffice: ctx.val('stu-po'), village: ctx.val('stu-vill'),
       permAddr: `${ctx.val('stu-vill')}, ${ctx.val('stu-po')}, ${ctx.val('stu-thana')}, ${ctx.val('stu-dist')}`,
       presAddr: `${ctx.val('stu-vill')}, ${ctx.val('stu-thana')}, ${ctx.val('stu-dist')}`,
@@ -131,7 +132,8 @@ export function setupStudentAndAtt(st, ctx) {
       wrap.className = 'fixed inset-0 bg-black/60 z-[70] flex items-center justify-center p-4 no-print';
       wrap.innerHTML = `<div class="bg-white w-full max-w-xs rounded-2xl p-4 shadow-2xl space-y-2 text-xs font-bold">
         <div class="flex justify-between items-center border-b pb-2 mb-1"><div><p class="text-sm text-emerald-900">${esc(s.name)}</p><p class="text-[11px] font-normal text-slate-500">ফরম: ${esc(s.dakhila)} | ${esc(s.className || '')}</p></div><button id="sm-x" class="bg-slate-100 px-2.5 py-1 rounded-lg text-slate-600">✕</button></div>
-        <button data-act="id" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-50 text-amber-900">🪪 স্টুডেন্ট ID কার্ড</button>
+        <button data-act="id" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-amber-50 text-amber-900">🪪 স্টুডেন্ট ID কার্ড (সামনে ও পেছনে)</button>
+        <button data-act="gp" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-yellow-50 text-yellow-900">🚪 গেট পাশের সময় সেট করুন</button>
         <button data-act="pdf" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-emerald-50 text-emerald-900">📄 শিক্ষার্থীর তথ্য PDF</button>
         <button data-act="prom" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-purple-50 text-purple-900">🎓 নতুন শ্রেণিতে প্রমোশন</button>
         <button data-act="edit" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-blue-50 text-blue-900">✏️ তথ্য এডিট করুন</button>
@@ -142,12 +144,13 @@ export function setupStudentAndAtt(st, ctx) {
       document.body.appendChild(wrap);
       const close = () => wrap.remove();
       wrap.querySelector('#sm-x').onclick = close; wrap.onclick = e => { if (e.target === wrap) close(); };
-      wrap.querySelectorAll('button[data-act]').forEach(b => b.onclick = () => {
+      wrap.querySelectorAll('button[data-act]').forEach(b => b.onclick = async () => {
         const a = b.dataset.act; close();
-        if (a==='id') window.app.openIdCard(id); else if (a==='pdf') window.app.openStudentPDF(id);
-        else if (a==='prom') window.app.openPromote(id); else if (a==='edit') window.app.editStudent(id);
-        else if (a==='fw') window.app.openDepartStu(id,'farewell'); else if (a==='exp') window.app.openDepartStu(id,'expelled');
-        else if (a==='del') window.app.delItem('students', id);
+        if (a==='id') window.app.openIdCard(id);
+        else if (a==='gp') { const gp = await askInput(`${s.name}-এর গেট পাশের অনুমোদিত সময় লিখুন (খালি রাখলে সাধারণ নিয়ম):`, s.gatePassTime || ''); if (gp !== null) { await updateDoc(doc(db, 'students', id), { gatePassTime: gp }); toast('গেট পাশের সময় সেভ হয়েছে!'); ctx.loadAll(); } }
+        else if (a==='pdf') window.app.openStudentPDF(id); else if (a==='prom') window.app.openPromote(id);
+        else if (a==='edit') window.app.editStudent(id); else if (a==='fw') window.app.openDepartStu(id,'farewell');
+        else if (a==='exp') window.app.openDepartStu(id,'expelled'); else if (a==='del') window.app.delItem('students', id);
       });
     },
     openBulkIDCards: () => window.app.printClassIdCards(stuNav.selDept?.name || '', stuNav.selClass),
