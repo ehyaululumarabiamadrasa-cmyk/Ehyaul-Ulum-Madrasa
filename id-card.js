@@ -78,7 +78,7 @@ async function openIdCardModal(students, titleText) {
   if (!root) { root = document.createElement('div'); root.id = 'id-card-print-root'; document.body.appendChild(root); }
 
   const cardsHtml = students.map(s => {
-    const f = buildSingleCardHTML(s, qrHtml, address, signImg), b = buildBackCardHTML(settings, address, qrHtml);
+    const f = buildSingleCardHTML(s, qrHtml, address, signImg), b = buildBackCardHTML(s, settings, address, qrHtml);
     return curSide === 'front' ? f : curSide === 'back' ? b : (f + b);
   }).join('');
 
