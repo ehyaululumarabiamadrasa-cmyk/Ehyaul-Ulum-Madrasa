@@ -61,8 +61,11 @@ export function showStudentListPrint(list, titleLabel) {
         <span>${esc(titleLabel)}</span><span>মোট শিক্ষার্থী: ${fmt(list.length)} জন</span>
       </div>
       <table class="w-full border border-slate-300 border-collapse text-left">
-        <thead><tr class="bg-emerald-800 text-white print:bg-slate-200 print:text-black"><th class="p-2 border">নং</th><th class="p-2 border">ফরম/রোল</th><th class="p-2 border">শিক্ষার্থীর নাম</th><th class="p-2 border">পিতার নাম</th><th class="p-2 border">বিভাগ ও জামাত</th><th class="p-2 border">মোবাইল</th></tr></thead>
-        <tbody>${list.map((s, i) => `<tr class="border-b"><td class="p-2 border">${fmt(i+1)}</td><td class="p-2 border">${esc(s.dakhila)} / ${esc(s.roll||'-')}</td><td class="p-2 border font-bold">${esc(s.name)}</td><td class="p-2 border">${esc(s.father)}</td><td class="p-2 border">${esc(s.deptName||'')} (${esc(s.className||'')})</td><td class="p-2 border">${esc(s.phone)}</td></tr>`).join('')}</tbody>
+        <thead><tr class="bg-emerald-800 text-white print:bg-slate-200 print:text-black"><th class="p-2 border">নং</th><th class="p-2 border">ফরম/রোল</th><th class="p-2 border">শিক্ষার্থীর নাম</th><th class="p-2 border">পিতার নাম</th><th class="p-2 border">বিভাগ ও জামাত</th><th class="p-2 border">মোবাইল</th><th class="p-2 border w-28">প্রয়োজনীয় তথ্য / মন্তব্য</th></tr></thead>
+        <tbody>
+          ${list.map((s, i) => `<tr class="border-b"><td class="p-2 border">${fmt(i+1)}</td><td class="p-2 border">${esc(s.dakhila)} / ${esc(s.roll||'-')}</td><td class="p-2 border font-bold">${esc(s.name)}</td><td class="p-2 border">${esc(s.father)}</td><td class="p-2 border">${esc(s.deptName||'')} (${esc(s.className||'')})</td><td class="p-2 border">${esc(s.phone)}</td><td class="p-2 border"></td></tr>`).join('')}
+          <tr class="border-b h-9"><td class="p-2 border">&nbsp;</td><td class="p-2 border"></td><td class="p-2 border"></td><td class="p-2 border"></td><td class="p-2 border"></td><td class="p-2 border"></td><td class="p-2 border"></td></tr>
+        </tbody>
       </table>
       <div class="pt-10 flex justify-between items-end">
         <div class="text-center"><div class="h-8"></div><div class="w-40 border-t-2 border-slate-700 pt-1 font-bold">শিক্ষা পরিচালকের স্বাক্ষর</div></div>
