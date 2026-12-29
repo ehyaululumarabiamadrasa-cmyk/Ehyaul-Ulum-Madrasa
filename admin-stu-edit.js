@@ -26,6 +26,7 @@ export function setupStudentEdit(st, ctx) {
       geoDiv: ctx.val('edit-stu-div'), geoDist: ctx.val('edit-stu-dist'), geoThana: ctx.val('edit-stu-thana'),
       postOffice: ctx.val('edit-stu-po'), village: ctx.val('edit-stu-vill'),
       residenceType: ctx.val('edit-stu-res'), studentType: ctx.val('edit-stu-type'),
+      gatePassTime: ctx.val('edit-stu-gate-pass'),
       presAddr: `${ctx.val('edit-stu-vill')}, ${ctx.val('edit-stu-thana')}, ${ctx.val('edit-stu-dist')}`
     };
     if (editStuPhoto) upd.photo = editStuPhoto;
@@ -54,6 +55,7 @@ export function setupStudentEdit(st, ctx) {
       setVal('edit-stu-vill', s.village || '');
       setVal('edit-stu-res', s.residenceType || 'আবাসিক');
       setVal('edit-stu-type', s.studentType || 'নতুন ছাত্র');
+      setVal('edit-stu-gate-pass', s.gatePassTime || '');
       const prev = document.getElementById('edit-stu-photo-prev');
       if (prev) { if (s.photo) { prev.src = s.photo; prev.classList.remove('hidden'); } else prev.classList.add('hidden'); }
       initGeoCascade('edit-stu-div', 'edit-stu-dist', 'edit-stu-thana');
