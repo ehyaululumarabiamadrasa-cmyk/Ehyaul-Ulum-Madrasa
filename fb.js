@@ -1,6 +1,6 @@
 import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, addDoc, setDoc, deleteDoc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyARYK618UPQuh7IsgQJ0G3C8AJZCd94Odo",
@@ -17,14 +17,83 @@ export const auth = getAuth(fbApp);
 export const db = getFirestore(fbApp);
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+export const jsArg = s => esc(String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 export const fmt = n => Number(n || 0).toLocaleString('bn-BD');
-export const today = () => new Date().toISOString().split('T')[0];
+export const normEn = s => String(s ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).trim().toLowerCase();
+export const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dhaka' });
 
+export function safeUrl(u) {
+  const s = String(u || '').trim();
+  if (!s) return '';
+  try {
+    const parsed = new URL(s);
+    return parsed.protocol === 'https:' ? parsed.href : '';
+  } catch (e) { return ''; }
+}
+
+export function safeMediaSrc(src, kind = 'image', fallback = '') {
+  const s = String(src || '').trim();
+  if (!s) return fallback;
+  if (s === 'logo.jpg' || s === 'Logo.jpg') return s;
+  if (kind === 'image' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)) return s;
+  if (kind === 'pdf' && /^data:application\/pdf;base64,[A-Za-z0-9+/=]+$/.test(s)) return s;
+  return safeUrl(s) || fallback;
+}
+
+export async function hashFeeKey(dakhila, roll) {
+  const raw = `${normEn(dakhila)}::${normEn(roll)}`;
+  const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function syncFeeVerificationByPair(dakhila, roll, cachedFees = null) {
+  if (!dakhila || !roll) return;
+  const key = await hashFeeKey(dakhila, roll);
+  const nd = normEn(dakhila), nr = normEn(roll);
+  let matched = [];
+  if (Array.isArray(cachedFees)) {
+    matched = cachedFees.filter(f => normEn(f.dakhila) === nd && normEn(f.roll) === nr);
+  } else {
+    const snap = await getDocs(query(collection(db, 'fee_payments'), where('dakhila', '==', String(dakhila).trim())));
+    snap.forEach(d => { const v = d.data(); if (normEn(v.roll) === nr) matched.push({ id: d.id, ...v }); });
+  }
+  if (!matched.length) {
+    try { await deleteDoc(doc(db, 'fee_verifications', key)); } catch (e) {}
+    return;
+  }
+  const entries = matched.slice(0, 36).map(f => ({
+    id: f.id || '',
+    month: String(f.month || ''),
+    year: String(f.year || ''),
+    amount: Number(f.amount || 0),
+    status: String(f.status || 'অপেক্ষমাণ')
+  }));
+  await setDoc(doc(db, 'fee_verifications', key), { entries, updatedAt: Date.now() });
+}
+
+export async function writeAuditLog(action, targetCol, targetId = '', details = '') {
+  const email = (auth.currentUser?.email || '').toLowerCase();
+  if (!email) return;
+  try {
+    await addDoc(collection(db, 'audit_logs'), {
+      actorEmail: email,
+      action: String(action || '').slice(0, 120),
+      targetCol: String(targetCol || '').slice(0, 60),
+      targetId: String(targetId || '').slice(0, 80),
+      details: String(details || '').slice(0, 300),
+      createdAt: Date.now()
+    });
+  } catch (e) {}
+}
+
+let toastTimer = null;
 export function toast(msg, err = false) {
   const el = document.getElementById('toast');
+  if (!el) return;
   el.textContent = msg;
   el.className = `fixed bottom-5 right-5 z-50 px-5 py-3 rounded-xl shadow-lg text-white text-sm font-semibold no-print ${err ? 'bg-red-600' : 'bg-emerald-700'}`;
-  setTimeout(() => el.classList.add('hidden'), 3500);
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
 }
 
 export function openPhoneActions(phone, stuName = '') {
