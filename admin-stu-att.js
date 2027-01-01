@@ -13,13 +13,18 @@ export function setupStuAttAndProm(st, ctx, stuNav, renderClassCards) {
     const newDept = ctx.val('prom-dept'), newCls = ctx.val('prom-class'), newYr = ctx.val('prom-year'), newRoll = ctx.val('prom-roll');
     const markOld = document.getElementById('prom-mark-old').checked;
     await Promise.all(ids.map(id => {
-      const upd = { deptName: newDept, className: newCls, academicYear: newYr };
+      const stu = st.students.find(x => x.id === id);
+      const prevHist = Array.isArray(stu?.yearHistory) ? stu.yearHistory : [];
+      const entry = { year: stu?.academicYear || '২০২৬-২৭', deptName: stu?.deptName || '', className: stu?.className || '', roll: stu?.roll || '' };
+      const exists = prevHist.some(h => h.year === entry.year && h.deptName === entry.deptName && h.className === entry.className);
+      const yearHistory = exists ? prevHist : [...prevHist, entry];
+      const upd = { deptName: newDept, className: newCls, academicYear: newYr, yearHistory };
       if (markOld) upd.studentType = 'পুরাতন ছাত্র';
       if (promSingle && newRoll) upd.roll = newRoll;
       return updateDoc(doc(db, 'students', id), upd);
     }));
     document.getElementById('promote-modal').classList.add('hidden');
-    toast(`${fmt(ids.length)} জন শিক্ষার্থীকে প্রমোশন দেওয়া হয়েছে!`); ctx.loadAll();
+    toast(`${fmt(ids.length)} জন শিক্ষার্থীকে প্রমোশন দেওয়া হয়েছে ও পূর্বের বর্ষ সংরক্ষিত হয়েছে!`); ctx.loadAll();
   });
 
   function fillPromDepts() { document.getElementById('prom-dept').innerHTML = st.departments.map(d => `<option value="${esc(d.name)}">${esc(d.name)}</option>`).join(''); fillPromClasses(); }
@@ -44,7 +49,8 @@ export function setupStuAttAndProm(st, ctx, stuNav, renderClassCards) {
       document.getElementById('promote-modal').classList.remove('hidden');
     },
     openBulkPromote: () => {
-      const list = st.students.filter(s => (!s.studentStatus || s.studentStatus === 'active') && s.deptName === stuNav.selDept?.name && s.className === stuNav.selClass);
+      const list = st.students.filter(s => (!s.studentStatus || s.studentStatus === 'active') && s.deptName === stuNav.selDept?.name && s.className === stuNav.selClass)
+        .sort((a, b) => (Number(a.serialOrder) || 99999) - (Number(b.serialOrder) || 99999));
       if (!list.length) { toast('এই জামাতে কোনো শিক্ষার্থী নেই', true); return; }
       promIds = []; promSingle = false; fillPromDepts();
       document.getElementById('prom-roll-wrap').classList.add('hidden');
