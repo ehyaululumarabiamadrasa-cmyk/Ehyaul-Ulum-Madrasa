@@ -6,6 +6,9 @@ export const getPayNums = () => payNums;
 export const getGalleryCache = () => galleryCache;
 export const getPublicSettings = () => pubSettings;
 export const getPrincipalSign = () => pubSettings.principalSign || '';
+export const getEduDirectorSign = () => pubSettings.eduDirectorSign || '';
+
+window._copyStr = t => { navigator.clipboard?.writeText(t || ''); toast('নম্বর কপি হয়েছে!'); };
 
 export async function loadPublicSettings() {
   try {
@@ -18,14 +21,22 @@ export async function loadPublicSettings() {
 
     const d = snap.exists() ? snap.data() : {};
     pubSettings = d;
-    payNums = { bkash: d.bkash || 'যোগ করা হয়নি', nagad: d.nagad || 'যোগ করা হয়নি', rocket: d.rocket || 'যোগ করা হয়নি', bank: d.bankNo || '' };
+    const banks = Array.isArray(d.bankAccounts) && d.bankAccounts.length ? d.bankAccounts : (d.bankNo ? [{ bankName: d.bankName || 'ব্যাংক', bankTitle: d.bankTitle || '', bankNo: d.bankNo, bankRouting: d.bankRouting || '' }] : []);
+    pubSettings._banks = banks;
+
+    payNums = { bkash: d.bkash || 'যোগ করা হয়নি', nagad: d.nagad || 'যোগ করা হয়নি', rocket: d.rocket || 'যোগ করা হয়নি', bank: banks[0]?.bankNo || '' };
     document.querySelectorAll('.pay-bkash').forEach(el => el.textContent = payNums.bkash);
     document.querySelectorAll('.pay-nagad').forEach(el => el.textContent = payNums.nagad);
     document.querySelectorAll('.pay-rocket').forEach(el => el.textContent = payNums.rocket);
-    const bankTxt = d.bankNo ? `${esc(d.bankName || 'ব্যাংক')} | নাম: ${esc(d.bankTitle || '-')} | একাউন্ট নং: <b>${esc(d.bankNo)}</b>${d.bankRouting ? ` | রাউটিং: ${esc(d.bankRouting)}` : ''}` : 'ব্যাংক একাউন্ট সেটিংস থেকে যোগ করুন';
-    document.querySelectorAll('.pay-bank-info').forEach(el => el.innerHTML = bankTxt);
 
-    if (d.paylink) { document.getElementById('don-gateway-wrap').classList.remove('hidden'); document.getElementById('don-gateway-link').href = d.paylink; }
+    const bankHtml = banks.length ? banks.map(b => `
+      <div class="flex flex-wrap justify-between items-center gap-1.5 py-1 border-b last:border-0 border-slate-100">
+        <span><b>${esc(b.bankName)}</b> | নাম: ${esc(b.bankTitle || '-')} | নং: <b>${esc(b.bankNo)}</b>${b.bankRouting ? ` | রাউটিং: ${esc(b.bankRouting)}` : ''}</span>
+        <button type="button" onclick="_copyStr('${esc(b.bankNo)}')" class="bg-blue-700 text-white px-2 py-0.5 rounded text-[10px]">কপি</button>
+      </div>`).join('') : 'ব্যাংক একাউন্ট সেটিংস থেকে যোগ করুন';
+    document.querySelectorAll('.pay-bank-info').forEach(el => el.innerHTML = bankHtml);
+
+    if (d.paylink) { document.getElementById('don-gateway-wrap')?.classList.remove('hidden'); const dl = document.getElementById('don-gateway-link'); if (dl) dl.href = d.paylink; }
     if (d.about) document.getElementById('pub-about').innerText = d.about;
     if (d.departments) document.getElementById('pub-departments').innerText = d.departments;
     if (d.committee) document.getElementById('pub-committee').innerText = d.committee;
@@ -35,12 +46,15 @@ export async function loadPublicSettings() {
     if (d.fb) document.getElementById('pub-fb').href = d.fb;
     if (d.wa) document.getElementById('pub-wa').href = `https://wa.me/${d.wa.replace(/[^0-9]/g, '')}`;
     ['bkash','nagad','rocket','paylink','address','phone','email','fb','wa'].forEach(k => { const el = document.getElementById('set-' + k); if (el) el.value = d[k] || ''; });
-    [['bank-name','bankName'],['bank-title','bankTitle'],['bank-no','bankNo'],['bank-routing','bankRouting']].forEach(([id,key]) => { const el = document.getElementById('set-'+id); if (el) el.value = d[key] || ''; });
+    const gp = document.getElementById('set-gate-pass'); if (gp) gp.value = d.gatePassTimes || '';
     document.getElementById('set-about').value = d.about || document.getElementById('pub-about').innerText;
     document.getElementById('set-departments').value = d.departments || document.getElementById('pub-departments').innerText;
     document.getElementById('set-committee').value = d.committee || document.getElementById('pub-committee').innerText;
     const sp = document.getElementById('set-sign-preview'), se = document.getElementById('set-sign-empty');
     if (sp && se) { if (d.principalSign) { sp.src = d.principalSign; sp.classList.remove('hidden'); se.classList.add('hidden'); } else { sp.classList.add('hidden'); se.classList.remove('hidden'); } }
+    const ep = document.getElementById('set-edusign-preview'), ee = document.getElementById('set-edusign-empty');
+    if (ep && ee) { if (d.eduDirectorSign) { ep.src = d.eduDirectorSign; ep.classList.remove('hidden'); ee.classList.add('hidden'); } else { ep.classList.add('hidden'); ee.classList.remove('hidden'); } }
+    if (window.app?._renderBankSettings) window.app._renderBankSettings(banks);
   } catch (e) {}
 }
 
@@ -72,8 +86,12 @@ export function initPublicForms() {
   });
 
   document.getElementById('donate-form').addEventListener('submit', async e => {
-    e.preventDefault(); const data = { name: document.getElementById('don-pub-name').value.trim(), phone: document.getElementById('don-pub-phone').value.trim(), type: document.getElementById('don-pub-type').value, amount: Number(document.getElementById('don-pub-amount').value), method: document.getElementById('don-pub-method').value, sender: document.getElementById('don-pub-sender').value.trim(), trxId: document.getElementById('don-pub-trx').value.trim(), status: 'অপেক্ষমাণ', date: today(), createdAt: Date.now() };
-    try { await addDoc(collection(db, 'online_donations'), data); document.getElementById('donate-receipt').innerHTML = `<div class="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-sm"><div class="flex justify-between"><b>দান/চাঁদা রশিদ</b><button onclick="window.print()" class="no-print bg-emerald-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>দাতা: ${esc(data.name)} | খাত: ${esc(data.type)} | ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)}</p></div>`; e.target.reset(); toast('দানের তথ্য জমা হয়েছে!'); } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
+    e.preventDefault();
+    const kind = document.getElementById('don-pub-kind')?.value || 'money';
+    const data = kind === 'item'
+      ? { donationType: 'item', itemName: document.getElementById('don-pub-item')?.value.trim() || '', name: document.getElementById('don-pub-name').value.trim(), phone: document.getElementById('don-pub-phone').value.trim(), type: document.getElementById('don-pub-type').value, amount: 0, method: 'বস্তু দান', sender: '-', trxId: 'বস্তু', status: 'অপেক্ষমাণ', date: today(), createdAt: Date.now() }
+      : { donationType: 'money', name: document.getElementById('don-pub-name').value.trim(), phone: document.getElementById('don-pub-phone').value.trim(), type: document.getElementById('don-pub-type').value, amount: Number(document.getElementById('don-pub-amount').value || 0), method: document.getElementById('don-pub-method').value, sender: document.getElementById('don-pub-sender').value.trim(), trxId: document.getElementById('don-pub-trx').value.trim(), status: 'অপেক্ষমাণ', date: today(), createdAt: Date.now() };
+    try { await addDoc(collection(db, 'online_donations'), data); document.getElementById('donate-receipt').innerHTML = `<div class="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-sm"><div class="flex justify-between"><b>দান/অনুদান রশিদ</b><button onclick="window.print()" class="no-print bg-emerald-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>দাতা: ${esc(data.name)} | ${data.donationType==='item' ? `বস্তু: ${esc(data.itemName)}` : `৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)}`}</p></div>`; e.target.reset(); toast('তথ্য জমা হয়েছে!'); } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
   });
 
   document.getElementById('fee-form').addEventListener('submit', async e => {
