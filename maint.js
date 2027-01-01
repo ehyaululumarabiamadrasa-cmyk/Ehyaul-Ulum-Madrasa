@@ -1,15 +1,17 @@
 (function () {
-  // ১২ ঘণ্টা পর স্বয়ংক্রিয়ভাবে খোলার সময় (২৬ ডিসেম্বর ২০২৬, সকাল ৮:৩০)
-  const END_TIME = new Date('2026-12-26T08:30:00+06:00').getTime();
-  const ADMIN_PIN = '2026'; // শুধু আপনি ভেতরে ঢুকে কাজ চেক করার পিন
-
+  // হার্ডকোডেড পিন সরানো হয়েছে। কেবল Firestore-এর public_info/maintenance ডকুমেন্টে enabled: true থাকলে চালু হবে।
+  const MAINT_URL = 'https://firestore.googleapis.com/v1/projects/ehyaul-ulum-arabia-madrasa/databases/(default)/documents/public_info/maintenance';
   const toBn = s => String(s).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
   const pad = n => String(n).padStart(2, '0');
+  let timer = null;
 
-  if (Date.now() >= END_TIME || sessionStorage.getItem('maint_bypass') === '1') return;
+  window.__setMaintBypass = isSuper => {
+    const ov = document.getElementById('maint-overlay');
+    if (isSuper && ov) { ov.remove(); if (timer) clearInterval(timer); }
+  };
 
-  function showMaint() {
-    if (document.getElementById('maint-overlay')) return;
+  function showMaint(endMs, message) {
+    if (window.__isSuperAuthUser || document.getElementById('maint-overlay')) return;
     const div = document.createElement('div');
     div.id = 'maint-overlay';
     div.className = 'fixed inset-0 z-[9999] bg-gradient-to-br from-emerald-950 via-emerald-900 to-blue-950 text-white flex items-center justify-center p-4 text-center';
@@ -22,20 +24,20 @@
         </div>
         <div class="bg-amber-400/20 border border-amber-300/50 rounded-2xl p-4 space-y-1.5">
           <p class="text-lg font-bold text-amber-300">🛠️ কারিগরি কাজ চলছে</p>
-          <p class="text-xs text-emerald-100 leading-relaxed">ওয়েবসাইটের উন্নয়নমূলক কাজের জন্য সাময়িকভাবে সেবা বন্ধ রাখা হয়েছে। নিচের সময় শেষ হলে স্বয়ংক্রিয়ভাবে চালু হয়ে যাবে:</p>
+          <p id="mt-msg" class="text-xs text-emerald-100 leading-relaxed"></p>
         </div>
         <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="bg-white/15 rounded-2xl p-3 border border-white/15"><p id="mt-hr" class="text-2xl md:text-3xl font-bold text-amber-300">১২</p><p class="text-[11px] text-emerald-100">ঘণ্টা</p></div>
+          <div class="bg-white/15 rounded-2xl p-3 border border-white/15"><p id="mt-hr" class="text-2xl md:text-3xl font-bold text-amber-300">০০</p><p class="text-[11px] text-emerald-100">ঘণ্টা</p></div>
           <div class="bg-white/15 rounded-2xl p-3 border border-white/15"><p id="mt-min" class="text-2xl md:text-3xl font-bold text-amber-300">০০</p><p class="text-[11px] text-emerald-100">মিনিট</p></div>
           <div class="bg-white/15 rounded-2xl p-3 border border-white/15"><p id="mt-sec" class="text-2xl md:text-3xl font-bold text-amber-300">০০</p><p class="text-[11px] text-emerald-100">সেকেন্ড</p></div>
         </div>
-        <p class="text-[11px] text-emerald-200">চালু হওয়ার সময়: <b>আগামীকাল সকাল ৮:৩০ মিনিট</b></p>
-        <button id="mt-admin-btn" class="text-[11px] text-white/50 hover:text-white underline pt-1">এডমিন প্রবেশ (কাজ পরীক্ষা করতে)</button>
+        <button id="mt-admin-btn" class="text-[11px] text-white/70 hover:text-white underline pt-1">সুপার এডমিন লগইন (Firebase Auth)</button>
       </div>`;
+    div.querySelector('#mt-msg').textContent = message || 'ওয়েবসাইটের উন্নয়নমূলক কাজের জন্য সাময়িকভাবে সেবা বন্ধ রাখা হয়েছে।';
     document.body.appendChild(div);
 
     const tick = () => {
-      const diff = END_TIME - Date.now();
+      const diff = endMs - Date.now();
       if (diff <= 0) { div.remove(); clearInterval(timer); return; }
       const hrs = Math.floor(diff / 3600000), mins = Math.floor((diff % 3600000) / 60000), secs = Math.floor((diff % 60000) / 1000);
       const h = document.getElementById('mt-hr'), m = document.getElementById('mt-min'), s = document.getElementById('mt-sec');
@@ -44,16 +46,23 @@
       if (s) s.textContent = toBn(pad(secs));
     };
     tick();
-    const timer = setInterval(tick, 1000);
+    timer = setInterval(tick, 1000);
 
     div.querySelector('#mt-admin-btn').onclick = () => {
-      if (prompt('এডমিন প্রবেশ পিন দিন:') === ADMIN_PIN) {
-        sessionStorage.setItem('maint_bypass', '1');
-        div.remove(); clearInterval(timer);
+      if (window.app?.openAdminLogin) {
+        div.classList.add('hidden');
+        window.app.openAdminLogin();
       }
     };
   }
 
-  if (document.body) showMaint();
-  else document.addEventListener('DOMContentLoaded', showMaint);
+  fetch(MAINT_URL).then(r => r.ok ? r.json() : null).then(doc => {
+    const f = doc?.fields;
+    if (!f || f.enabled?.booleanValue !== true) return;
+    const endMs = Number(f.endTimeMs?.integerValue || f.endTimeMs?.doubleValue || 0);
+    if (!endMs || Date.now() >= endMs) return;
+    const msg = f.message?.stringValue || '';
+    if (document.body) showMaint(endMs, msg);
+    else document.addEventListener('DOMContentLoaded', () => showMaint(endMs, msg));
+  }).catch(() => {});
 })();
