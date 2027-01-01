@@ -1,12 +1,11 @@
 export const adminAttHTML = `
   <div id="tab-attendance" class="admin-tab hidden space-y-4">
-    <div class="bg-white p-3 rounded-2xl border flex flex-wrap gap-2 text-xs">
-      <button id="att-btn-take" onclick="app.switchAttTab('take')" class="px-3.5 py-2 rounded-xl font-bold bg-emerald-700 text-white">📝 হাজিরা নিন</button>
-      <button id="att-btn-hist" onclick="app.switchAttTab('hist')" class="px-3.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700">📅 জামাত ভিত্তিক মাসিক ইতিহাস</button>
-      <button id="att-btn-hol" onclick="app.switchAttTab('hol')" class="px-3.5 py-2 rounded-xl font-bold bg-slate-100 text-slate-700">🎉 ছুটি ঘোষণা (মাদ্রাসা/বিভাগ)</button>
+    <div class="bg-white p-3 rounded-2xl border grid grid-cols-3 gap-2 text-xs">
+      <button id="att-btn-take" onclick="app.switchAttTab('take')" class="px-3 py-2 rounded-xl font-bold bg-emerald-700 text-white">📝 হাজিরা নিন</button>
+      <button id="att-btn-hist" onclick="app.switchAttTab('hist')" class="px-3 py-2 rounded-xl font-bold bg-slate-100 text-slate-700">📅 মাসিক ইতিহাস</button>
+      <button id="att-btn-hol" onclick="app.switchAttTab('hol')" class="px-3 py-2 rounded-xl font-bold bg-slate-100 text-slate-700">🎉 ছুটি ঘোষণা</button>
     </div>
 
-    <!-- প্যানেল ১: হাজিরা নেওয়া -->
     <div id="att-panel-take" class="bg-white p-4 rounded-2xl border space-y-4">
       <h3 class="font-bold text-lg text-emerald-800">🙋 শিক্ষার্থীদের দৈনিক হাজিরা</h3>
       <div class="grid md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border text-xs">
@@ -19,7 +18,6 @@ export const adminAttHTML = `
       <div id="att-sheet-area" class="space-y-3"></div>
     </div>
 
-    <!-- প্যানেল ২: জামাত ভিত্তিক সম্পূর্ণ মাসের হাজিরার ইতিহাস -->
     <div id="att-panel-hist" class="hidden bg-white p-4 rounded-2xl border space-y-4">
       <h3 class="font-bold text-lg text-blue-900">📅 জামাত ভিত্তিক মাসিক হাজিরার ইতিহাস</h3>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border text-xs">
@@ -36,11 +34,10 @@ export const adminAttHTML = `
       <div id="att-month-grid" class="space-y-1.5 text-xs"></div>
     </div>
 
-    <!-- প্যানেল ৩: ছুটি ঘোষণা -->
     <div id="att-panel-hol" class="hidden bg-white p-4 rounded-2xl border space-y-4">
       <h3 class="font-bold text-lg text-amber-800">🎉 মাদ্রাসা কিংবা বিভাগ ভিত্তিক ছুটি ঘোষণা</h3>
       <form id="holiday-form" class="grid md:grid-cols-5 gap-2 bg-amber-50 p-3 rounded-xl border border-amber-200 text-xs">
-        <input id="hol-title" required type="text" placeholder="ছুটির কারণ (যেমন: ১ম সাময়িক ছুটি) *" class="border rounded-lg px-2.5 py-2 bg-white md:col-span-2" />
+        <input id="hol-title" required type="text" placeholder="ছুটির কারণ *" class="border rounded-lg px-2.5 py-2 bg-white md:col-span-2" />
         <select id="hol-scope" class="border rounded-lg px-2.5 py-2 bg-white"><option value="সব">সম্পূর্ণ মাদ্রাসা</option></select>
         <div><label class="text-[10px] text-slate-600">শুরু *</label><input id="hol-from" required type="date" class="w-full border rounded-lg px-2 py-1.5 bg-white" /></div>
         <div class="flex gap-1 items-end"><div class="flex-1"><label class="text-[10px] text-slate-600">শেষ *</label><input id="hol-to" required type="date" class="w-full border rounded-lg px-2 py-1.5 bg-white" /></div><button type="submit" class="bg-amber-600 text-white px-3 py-2 rounded-lg font-bold">যোগ</button></div>
@@ -58,6 +55,10 @@ export const teacherEditModalHTML = `
       <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
         <div><label>নাম *</label><input id="edit-tch-name" required class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>পদবি *</label><input id="edit-tch-role" required class="w-full border rounded-lg px-2 py-1.5" /></div>
+        <div><label>বিভাগ</label><input id="edit-tch-dept" placeholder="যেমন: কিতাব বিভাগ" class="w-full border rounded-lg px-2 py-1.5" /></div>
+        <div><label>আইডি নাম্বার</label><input id="edit-tch-idno" placeholder="যেমন: T-101" class="w-full border rounded-lg px-2 py-1.5" /></div>
+        <div><label>রক্তের গ্রুপ</label><select id="edit-tch-blood" class="w-full border rounded-lg px-2 py-1.5 bg-white"><option value="">নেই</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
+        <div><label>সিরিয়াল নং</label><input id="edit-tch-serial" type="number" class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>পিতার নাম *</label><input id="edit-tch-father" required class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>মাতার নাম *</label><input id="edit-tch-mother" required class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>মোবাইল *</label><input id="edit-tch-phone" required class="w-full border rounded-lg px-2 py-1.5" /></div>
@@ -65,12 +66,12 @@ export const teacherEditModalHTML = `
         <div><label>ধরন</label><select id="edit-tch-res" class="w-full border rounded-lg px-2 py-1.5 bg-white"><option>আবাসিক</option><option>অনাবাসিক</option></select></div>
         <div><label>মাসিক বেতন</label><input id="edit-tch-salary" type="number" class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>ইমেইল</label><input id="edit-tch-email" type="email" class="w-full border rounded-lg px-2 py-1.5" /></div>
-        <div><label>বিভাগ</label><select id="edit-tch-div" class="w-full border rounded-lg px-2 py-1.5 bg-white"></select></div>
+        <div><label>বিভাগ (ঠিকানা)</label><select id="edit-tch-div" class="w-full border rounded-lg px-2 py-1.5 bg-white"></select></div>
         <div><label>জেলা</label><select id="edit-tch-dist" class="w-full border rounded-lg px-2 py-1.5 bg-white"></select></div>
         <div><label>থানা</label><select id="edit-tch-thana" class="w-full border rounded-lg px-2 py-1.5 bg-white"></select></div>
         <div><label>পোস্ট অফিস</label><input id="edit-tch-po" class="w-full border rounded-lg px-2 py-1.5" /></div>
         <div><label>গ্রাম</label><input id="edit-tch-vill" class="w-full border rounded-lg px-2 py-1.5" /></div>
-        <div class="col-span-2 flex items-center gap-2"><img id="edit-tch-photo-prev" class="w-10 h-11 object-cover rounded border hidden" /><div class="flex-1"><label>নতুন ছবি (ঐচ্ছিক)</label><input id="edit-tch-photo" type="file" accept="image/*" class="w-full border rounded-lg px-2 py-1" /></div></div>
+        <div class="col-span-2 md:col-span-3 flex items-center gap-2"><img id="edit-tch-photo-prev" class="w-10 h-11 object-cover rounded border hidden" /><div class="flex-1"><label>নতুন ছবি ও ক্রপ (ঐচ্ছিক)</label><input id="edit-tch-photo" type="file" accept="image/*" class="w-full border rounded-lg px-2 py-1" /></div></div>
       </div>
       <button type="submit" class="w-full bg-emerald-700 text-white font-bold py-2.5 rounded-xl">সংশোধন সেভ করুন</button>
     </form>
