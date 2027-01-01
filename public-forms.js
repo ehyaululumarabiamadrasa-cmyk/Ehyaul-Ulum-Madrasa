@@ -1,21 +1,20 @@
-import { db, esc, fmt, today, toast, fetchCol, compressPhoto } from "./fb.js";
+import { db, esc, fmt, today, toast, fetchCol, compressPhoto, safeUrl, safeMediaSrc, hashFeeKey } from "./fb.js";
 import { collection, doc, addDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 let payNums = { bkash: '', nagad: '', rocket: '', bank: '' }, admPhotoData = '', galleryCache = [], pubSettings = {};
 export const getPayNums = () => payNums;
 export const getGalleryCache = () => galleryCache;
 export const getPublicSettings = () => pubSettings;
-export const getPrincipalSign = () => pubSettings.principalSign || '';
-export const getEduDirectorSign = () => pubSettings.eduDirectorSign || '';
+export const getPrincipalSign = () => safeMediaSrc(pubSettings.principalSign, 'image', '');
+export const getEduDirectorSign = () => safeMediaSrc(pubSettings.eduDirectorSign, 'image', '');
 
 window._copyStr = t => { navigator.clipboard?.writeText(t || ''); toast('নম্বর কপি হয়েছে!'); };
 
 export async function loadPublicSettings() {
   try {
-    const [snap, depts, resList] = await Promise.all([getDoc(doc(db, 'public_info', 'settings')), fetchCol('departments'), fetchCol('results')]);
+    const [snap, depts] = await Promise.all([getDoc(doc(db, 'public_info', 'settings')), fetchCol('departments')]);
     const clsSet = new Set();
     depts.forEach(d => (d.classes || []).forEach(c => clsSet.add(c)));
-    resList.forEach(r => { if (r.className) clsSet.add(r.className); });
     const clsOpts = `<option value="">সকল জামাত</option>` + [...clsSet].map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
     ['res-s-class', 'res-m-class'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = clsOpts; });
 
@@ -32,28 +31,32 @@ export async function loadPublicSettings() {
     const bankHtml = banks.length ? banks.map(b => `
       <div class="flex flex-wrap justify-between items-center gap-1.5 py-1 border-b last:border-0 border-slate-100">
         <span><b>${esc(b.bankName)}</b> | নাম: ${esc(b.bankTitle || '-')} | নং: <b>${esc(b.bankNo)}</b>${b.bankRouting ? ` | রাউটিং: ${esc(b.bankRouting)}` : ''}</span>
-        <button type="button" onclick="_copyStr('${esc(b.bankNo)}')" class="bg-blue-700 text-white px-2 py-0.5 rounded text-[10px]">কপি</button>
+        <button type="button" data-copy="${esc(b.bankNo)}" onclick="_copyStr(this.dataset.copy)" class="bg-blue-700 text-white px-2 py-0.5 rounded text-[10px]">কপি</button>
       </div>`).join('') : 'ব্যাংক একাউন্ট সেটিংস থেকে যোগ করুন';
     document.querySelectorAll('.pay-bank-info').forEach(el => el.innerHTML = bankHtml);
 
-    if (d.paylink) { document.getElementById('don-gateway-wrap')?.classList.remove('hidden'); const dl = document.getElementById('don-gateway-link'); if (dl) dl.href = d.paylink; }
+    const safePayLink = safeUrl(d.paylink);
+    if (safePayLink) { document.getElementById('don-gateway-wrap')?.classList.remove('hidden'); const dl = document.getElementById('don-gateway-link'); if (dl) dl.href = safePayLink; }
     if (d.about) document.getElementById('pub-about').innerText = d.about;
     if (d.departments) document.getElementById('pub-departments').innerText = d.departments;
     if (d.committee) document.getElementById('pub-committee').innerText = d.committee;
     if (d.address) document.getElementById('pub-address').innerText = d.address;
     if (d.phone) document.getElementById('pub-phone').innerText = d.phone;
     if (d.email) document.getElementById('pub-email').innerText = d.email;
-    if (d.fb) document.getElementById('pub-fb').href = d.fb;
-    if (d.wa) document.getElementById('pub-wa').href = `https://wa.me/${d.wa.replace(/[^0-9]/g, '')}`;
+    const safeFb = safeUrl(d.fb);
+    if (safeFb) document.getElementById('pub-fb').href = safeFb;
+    if (d.wa) document.getElementById('pub-wa').href = `https://wa.me/${String(d.wa).replace(/[^0-9]/g, '')}`;
     ['bkash','nagad','rocket','paylink','address','phone','email','fb','wa'].forEach(k => { const el = document.getElementById('set-' + k); if (el) el.value = d[k] || ''; });
     const gp = document.getElementById('set-gate-pass'); if (gp) gp.value = d.gatePassTimes || '';
-    document.getElementById('set-about').value = d.about || document.getElementById('pub-about').innerText;
-    document.getElementById('set-departments').value = d.departments || document.getElementById('pub-departments').innerText;
-    document.getElementById('set-committee').value = d.committee || document.getElementById('pub-committee').innerText;
+    const sAb = document.getElementById('set-about'), sDp = document.getElementById('set-departments'), sCm = document.getElementById('set-committee');
+    if (sAb) sAb.value = d.about || document.getElementById('pub-about').innerText;
+    if (sDp) sDp.value = d.departments || document.getElementById('pub-departments').innerText;
+    if (sCm) sCm.value = d.committee || document.getElementById('pub-committee').innerText;
+    const pSign = safeMediaSrc(d.principalSign, 'image', ''), eSign = safeMediaSrc(d.eduDirectorSign, 'image', '');
     const sp = document.getElementById('set-sign-preview'), se = document.getElementById('set-sign-empty');
-    if (sp && se) { if (d.principalSign) { sp.src = d.principalSign; sp.classList.remove('hidden'); se.classList.add('hidden'); } else { sp.classList.add('hidden'); se.classList.remove('hidden'); } }
+    if (sp && se) { if (pSign) { sp.src = pSign; sp.classList.remove('hidden'); se.classList.add('hidden'); } else { sp.classList.add('hidden'); se.classList.remove('hidden'); } }
     const ep = document.getElementById('set-edusign-preview'), ee = document.getElementById('set-edusign-empty');
-    if (ep && ee) { if (d.eduDirectorSign) { ep.src = d.eduDirectorSign; ep.classList.remove('hidden'); ee.classList.add('hidden'); } else { ep.classList.add('hidden'); ee.classList.remove('hidden'); } }
+    if (ep && ee) { if (eSign) { ep.src = eSign; ep.classList.remove('hidden'); ee.classList.add('hidden'); } else { ep.classList.add('hidden'); ee.classList.remove('hidden'); } }
     if (window.app?._renderBankSettings) window.app._renderBankSettings(banks);
   } catch (e) {}
 }
@@ -63,11 +66,15 @@ export async function loadHomeMedia() {
     const [notices, gallery] = await Promise.all([fetchCol('notices'), fetchCol('gallery')]);
     galleryCache = gallery;
     document.getElementById('home-notices').innerHTML = notices.length ? notices.map(n => {
-      const pdfHref = n.pdfData || n.pdfUrl || '';
-      const pdfBtn = pdfHref ? `<a href="${pdfHref}" ${n.pdfData ? `download="${esc(n.pdfName || 'notice.pdf')}"` : 'target="_blank"'} class="inline-flex items-center gap-1.5 mt-2 bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-sm">📄 পিডিএফ ডাউনলোড করুন</a>` : '';
+      const safePdfData = safeMediaSrc(n.pdfData, 'pdf', ''), safePdfUrl = safeUrl(n.pdfUrl);
+      const pdfHref = safePdfData || safePdfUrl || '';
+      const pdfBtn = pdfHref ? `<a href="${esc(pdfHref)}" ${safePdfData ? `download="${esc(n.pdfName || 'notice.pdf')}"` : 'target="_blank" rel="noopener noreferrer"'} class="inline-flex items-center gap-1.5 mt-2 bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-xl text-xs font-bold shadow-sm">📄 পিডিএফ ডাউনলোড করুন</a>` : '';
       return `<div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-1.5"><div class="flex flex-wrap justify-between items-center gap-2"><h4 class="font-bold text-emerald-900 text-base">${esc(n.title)}</h4><span class="text-xs text-slate-500 bg-white px-2.5 py-0.5 rounded-full border">${esc(n.date)}</span></div><p class="text-slate-700 leading-relaxed whitespace-pre-line">${esc(n.body)}</p>${pdfBtn}</div>`;
     }).join('') : `<p class="text-slate-500 bg-slate-50 p-4 rounded-xl border">এখনো কোনো বিজ্ঞপ্তি প্রকাশ করা হয়নি।</p>`;
-    document.getElementById('home-gallery').innerHTML = gallery.length ? gallery.map((g, idx) => `<div onclick="app.openGallery(${idx})" class="cursor-pointer group rounded-2xl overflow-hidden border shadow-sm bg-slate-50"><img src="${g.image}" alt="${esc(g.title)}" class="w-full h-48 object-cover" /><p class="p-2.5 text-xs md:text-sm font-semibold text-slate-700 text-center">${esc(g.title)}</p></div>`).join('') : `<p class="text-slate-500 text-sm col-span-full bg-slate-50 p-4 rounded-xl border">এখনো কোনো ছবি যুক্ত করা হয়নি।</p>`;
+    document.getElementById('home-gallery').innerHTML = gallery.length ? gallery.map((g, idx) => {
+      const imgSrc = safeMediaSrc(g.image, 'image', 'logo.jpg');
+      return `<div onclick="app.openGallery(${idx})" class="cursor-pointer group rounded-2xl overflow-hidden border shadow-sm bg-slate-50"><img src="${esc(imgSrc)}" alt="${esc(g.title)}" class="w-full h-48 object-cover" /><p class="p-2.5 text-xs md:text-sm font-semibold text-slate-700 text-center">${esc(g.title)}</p></div>`;
+    }).join('') : `<p class="text-slate-500 text-sm col-span-full bg-slate-50 p-4 rounded-xl border">এখনো কোনো ছবি যুক্ত করা হয়নি।</p>`;
   } catch (e) {}
 }
 
@@ -96,7 +103,17 @@ export function initPublicForms() {
 
   document.getElementById('fee-form').addEventListener('submit', async e => {
     e.preventDefault(); const data = { name: document.getElementById('fee-name').value.trim(), dakhila: document.getElementById('fee-dakhila').value.trim(), roll: document.getElementById('fee-roll').value.trim(), className: document.getElementById('fee-class').value.trim(), month: document.getElementById('fee-month').value.trim(), amount: Number(document.getElementById('fee-amount').value), method: document.getElementById('fee-method').value, sender: document.getElementById('fee-sender').value.trim(), trxId: document.getElementById('fee-trx').value.trim(), status: 'অপেক্ষমাণ', date: today(), createdAt: Date.now() };
-    try { await addDoc(collection(db, 'fee_payments'), data); document.getElementById('fee-receipt').innerHTML = `<div class="p-4 bg-blue-50 border border-blue-300 rounded-2xl text-sm"><div class="flex justify-between"><b>মাসিক বেতন রশিদ</b><button onclick="window.print()" class="no-print bg-blue-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>${esc(data.name)} (${esc(data.dakhila)}) | ${esc(data.month)} | ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)}</p></div>`; e.target.reset(); toast('বেতনের তথ্য জমা হয়েছে!'); } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
+    try {
+      await addDoc(collection(db, 'fee_payments'), data);
+      try {
+        const key = await hashFeeKey(data.dakhila, data.roll);
+        const cur = JSON.parse(localStorage.getItem('ehya_pending_' + key) || '[]');
+        cur.unshift({ month: data.month, amount: data.amount, status: 'অপেক্ষমাণ' });
+        localStorage.setItem('ehya_pending_' + key, JSON.stringify(cur.slice(0, 12)));
+      } catch (err2) {}
+      document.getElementById('fee-receipt').innerHTML = `<div class="p-4 bg-blue-50 border border-blue-300 rounded-2xl text-sm"><div class="flex justify-between"><b>মাসিক বেতন রশিদ</b><button onclick="window.print()" class="no-print bg-blue-700 text-white px-3 py-1 rounded text-xs">প্রিন্ট</button></div><p>${esc(data.name)} (${esc(data.dakhila)}) | ${esc(data.month)} | ৳ ${fmt(data.amount)} | TrxID: ${esc(data.trxId)}</p></div>`;
+      e.target.reset(); toast('বেতনের তথ্য জমা হয়েছে!');
+    } catch (err) { toast('জমা দেওয়া যায়নি!', true); }
   });
 
   document.getElementById('correction-form').addEventListener('submit', async e => {
