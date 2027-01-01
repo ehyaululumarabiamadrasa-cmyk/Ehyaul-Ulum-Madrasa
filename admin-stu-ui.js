@@ -1,123 +1,150 @@
-import { db, esc, fmt, toast, askInput } from "./fb.js";
-import { doc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { adminStuModalsHTML } from "./admin-stu-modals.js";
 
-const normEn = s => String(s ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).trim().toLowerCase();
-const toBn = n => String(n).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-const safeId = s => Array.from(String(s || '')).map(c => /[a-zA-Z0-9_-]/.test(c) ? c : c.charCodeAt(0).toString(16)).join('');
-const bnOrd = r => r === 1 ? '১ম' : r === 2 ? '২য়' : r === 3 ? '৩য়' : r === 4 ? '৪র্থ' : r <= 10 ? toBn(r) + 'ম' : toBn(r) + 'তম';
+export const adminStudentsHTML = `
+  <div id="tab-students" class="admin-tab hidden space-y-4">
+    <div class="bg-white p-3 rounded-2xl border flex flex-wrap justify-between items-center gap-2 text-xs">
+      <div class="relative">
+        <button type="button" onclick="document.getElementById('stu-mode-menu').classList.toggle('hidden')" class="bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-bold">
+          <span id="stu-mode-cur-lbl">📚 অধ্যয়নরত শিক্ষার্থী</span> ▼
+        </button>
+        <div id="stu-mode-menu" class="hidden absolute left-0 mt-1 w-56 bg-white border rounded-xl shadow-xl p-1.5 z-30 space-y-1">
+          <button id="st-mbtn-active" onclick="app.switchStuMode('active')" class="w-full text-left px-3 py-2.5 rounded-xl font-bold bg-emerald-700 text-white">📚 অধ্যয়নরত শিক্ষার্থী</button>
+          <button id="st-mbtn-history" onclick="app.switchStuMode('history')" class="w-full text-left px-3 py-2.5 rounded-xl font-bold bg-slate-100 text-slate-700">📜 বিগত শিক্ষাবর্ষের তালিকা</button>
+          <button id="st-mbtn-farewell" onclick="app.switchStuMode('farewell')" class="w-full text-left px-3 py-2.5 rounded-xl font-bold bg-slate-100 text-slate-700">🎓 বিদায়ী ছাত্র</button>
+          <button id="st-mbtn-expelled" onclick="app.switchStuMode('expelled')" class="w-full text-left px-3 py-2.5 rounded-xl font-bold bg-slate-100 text-slate-700">🚫 কর্তনকৃত শিক্ষার্থী</button>
+        </div>
+      </div>
+      <button onclick="app.printStudentsList('all')" class="bg-slate-800 text-white px-3.5 py-2 rounded-xl font-bold">🖨️ সকল শিক্ষার্থীর তালিকা</button>
+    </div>
 
-export function setupResults(st, ctx) {
-  let rbSubjects = [], sheetStudents = [];
+    <div id="stu-mode-active" class="space-y-4">
+      <div class="bg-white p-4 rounded-2xl border space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h3 class="font-bold text-emerald-800">🔍 শিক্ষার্থী অনুসন্ধান ও বিভাগ/জেলা/থানা ফিল্টার</h3>
+          <div class="flex items-center gap-2">
+            <span id="stu-filter-count" class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-bold">মোট: ০ জন</span>
+            <button type="button" onclick="app.resetStuFilter()" class="text-xs bg-slate-100 px-2.5 py-1 rounded-lg font-semibold">রিসেট</button>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-6 gap-2 text-xs">
+          <input id="stu-search" oninput="app.renderFilteredStudents()" type="text" placeholder="নাম বা ফরম নং..." class="border rounded-xl px-3 py-2 md:col-span-2" />
+          <input id="stu-flt-year" oninput="app.renderFilteredStudents()" type="text" placeholder="শিক্ষাবর্ষ (যেমন: ২০২৬)" class="border rounded-xl px-3 py-2" />
+          <select id="stu-flt-div" class="border rounded-xl px-2.5 py-2 bg-white"></select>
+          <select id="stu-flt-dist" class="border rounded-xl px-2.5 py-2 bg-white"></select>
+          <select id="stu-flt-thana" onchange="app.renderFilteredStudents()" class="border rounded-xl px-2.5 py-2 bg-white"></select>
+        </div>
+        <div id="stu-global-results" class="hidden overflow-x-auto pt-2 border-t"></div>
+      </div>
 
-  function fillRbDepts() {
-    const depts = st.departments.filter(d => ctx.canAccessDept(d.name));
-    document.getElementById('rb-dept').innerHTML = depts.map(d => `<option value="${esc(d.name)}">${esc(d.name)}</option>`).join('');
-    fillRbClasses();
-  }
-  function fillRbClasses() {
-    const dept = ctx.val('rb-dept'), d = st.departments.find(x => x.name === dept);
-    const classes = (d?.classes || []).filter(c => ctx.canAccessClass(dept, c));
-    document.getElementById('rb-class').innerHTML = classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('') || `<option value="">জামাত নেই</option>`;
-    window.app.loadSubjectTemplate();
-  }
+      <div id="stu-dept-view" class="bg-white p-4 rounded-2xl border space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+          <h3 class="font-bold text-lg text-emerald-800">📚 বিভাগ সমূহ (বিভাগে ক্লিক করে জামাত দেখুন)</h3>
+          <form id="add-dept-form" class="hidden flex gap-2">
+            <input id="new-dept-name" required type="text" placeholder="নতুন বিভাগের নাম..." class="border rounded-lg px-2.5 py-1.5 text-xs" />
+            <button type="submit" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ নতুন বিভাগ</button>
+          </form>
+        </div>
+        <div id="dept-cards-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+      </div>
 
-  function renderRbSubjects() {
-    document.getElementById('rb-subjects-chips').innerHTML = rbSubjects.map((s, i) => `<span class="bg-blue-100 text-blue-900 px-2.5 py-1 rounded-full flex items-center gap-1 font-semibold">${esc(s.name)} (${s.full}) <button type="button" onclick="app.removeRbSub(${i})" class="text-red-600 font-bold">×</button></span>`).join('');
-    const sel = document.getElementById('rb-active-sub'), prev = sel.value;
-    sel.innerHTML = `<option value="">-- বিষয় নির্বাচন করুন --</option>` + rbSubjects.map((s, i) => `<option value="${i}">${esc(s.name)} (পূর্ণমান: ${s.full})</option>`).join('');
-    if (prev !== '' && rbSubjects[Number(prev)]) sel.value = prev; else if (rbSubjects.length) sel.value = '0';
-    loadSubjectMarkSheet();
-  }
+      <div id="stu-class-view" class="hidden bg-white p-4 rounded-2xl border space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+          <div class="flex items-center gap-2">
+            <button onclick="app.showDeptList()" class="bg-slate-100 px-3 py-1 rounded-lg text-xs font-bold">← বিভাগ সমূহ</button>
+            <h3 id="sel-dept-title" class="font-bold text-lg text-emerald-800"></h3>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="app.printStudentsList('dept')" class="bg-slate-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🖨️ বিভাগের তালিকা</button>
+            <form id="add-class-form" class="flex gap-2">
+              <input id="new-class-name" required type="text" placeholder="নতুন জামাত..." class="border rounded-lg px-2.5 py-1.5 text-xs" />
+              <button type="submit" class="bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ জামাত</button>
+            </form>
+          </div>
+        </div>
+        <div id="class-cards-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+      </div>
 
-  function findStuResult(yr, typ, cls, stu) {
-    return st.results.find(r => normEn(r.examYear) === normEn(yr) && normEn(r.examType) === normEn(typ) && normEn(r.className) === normEn(cls) && normEn(r.dakhila) === normEn(stu.dakhila));
-  }
+      <div id="stu-list-view" class="hidden bg-white p-4 rounded-2xl border space-y-4">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+          <div class="flex items-center gap-2">
+            <button onclick="app.backToClasses()" class="bg-slate-100 px-3 py-1 rounded-lg text-xs font-bold">← জামাত সমূহ</button>
+            <h3 id="sel-class-title" class="font-bold text-base md:text-lg text-emerald-800"></h3>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="app.openBulkPromote()" class="bg-purple-700 text-white px-3 py-1.5 rounded-lg font-bold">🎓 একত্রে প্রমোশন</button>
+            <button onclick="app.openBulkIDCards()" class="bg-amber-400 text-slate-900 px-3 py-1.5 rounded-lg font-bold">🪪 সকলের আইডি কার্ড</button>
+            <button onclick="app.printStudentsList('class')" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg font-bold">🖨️ তালিকা প্রিন্ট</button>
+          </div>
+        </div>
+        <form id="student-form" class="bg-slate-50 p-4 rounded-xl border space-y-3 text-xs">
+          <p class="font-bold text-emerald-900">নতুন শিক্ষার্থী যুক্ত করুন:</p>
+          <div class="grid md:grid-cols-4 gap-2">
+            <input id="stu-name" required type="text" placeholder="শিক্ষার্থীর নাম *" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-father" required type="text" placeholder="পিতার নাম *" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-mother" type="text" placeholder="মাতার নাম" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <div><label class="text-[10px] text-slate-500">জন্ম তারিখ</label><input id="stu-dob" type="date" class="w-full border rounded-lg px-2.5 py-1.5 bg-white" /></div>
+            <input id="stu-dakhila" required type="text" placeholder="ফরম নং / দাখিলা *" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-roll" type="text" placeholder="রোল নং (ঐচ্ছিক)" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-serial" type="number" placeholder="সিরিয়াল নং" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-year" type="text" value="২০২৬-২৭" placeholder="শিক্ষাবর্ষ" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <div><label class="text-[10px] text-slate-500">ভর্তির তারিখ</label><input id="stu-adm-date" type="date" class="w-full border rounded-lg px-2.5 py-1.5 bg-white" /></div>
+            <input id="stu-fee" type="text" placeholder="নির্ধারিত বেতন (যেমন: ১০০০)" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <select id="stu-blood" class="border rounded-lg px-2.5 py-2 bg-white"><option value="">রক্তের গ্রুপ</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select>
+            <input id="stu-nid" type="text" placeholder="জন্ম নিবন্ধন / এনআইডি" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-phone" required type="tel" placeholder="অভিভাবকের মোবাইল *" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <select id="stu-res" class="border rounded-lg px-2.5 py-2 bg-white"><option>আবাসিক</option><option>অনাবাসিক</option><option>ডে কেয়ার</option></select>
+            <select id="stu-div" required class="border rounded-lg px-2.5 py-2 bg-white"></select>
+            <select id="stu-dist" required class="border rounded-lg px-2.5 py-2 bg-white"></select>
+            <select id="stu-thana" required class="border rounded-lg px-2.5 py-2 bg-white"></select>
+            <input id="stu-po" required type="text" placeholder="পোস্ট অফিস *" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-vill" required type="text" placeholder="গ্রাম *" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <input id="stu-gate-pass" type="text" placeholder="গেট পাশের সময় (ঐচ্ছিক)" class="border rounded-lg px-2.5 py-2 bg-white" />
+            <div class="flex items-center gap-3 px-2 bg-white border rounded-lg py-2"><label><input type="radio" name="stu-type" value="নতুন ছাত্র" checked /> নতুন</label><label><input type="radio" name="stu-type" value="পুরাতন ছাত্র" /> পুরাতন</label></div>
+            <div class="md:col-span-2 flex items-center gap-2 bg-white border rounded-lg px-2 py-1"><img id="stu-photo-prev" class="w-8 h-9 object-cover rounded border hidden" /><span class="text-slate-500">ছবি:</span><input id="stu-photo" type="file" accept="image/*" class="text-xs w-full" /></div>
+          </div>
+          <button type="submit" class="bg-emerald-700 text-white px-5 py-2 rounded-xl font-bold">শিক্ষার্থী সেভ করুন</button>
+        </form>
+        <div class="overflow-x-auto"><table class="w-full min-w-[620px] text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2.5">ক্রম, ছবি ও ফরম</th><th class="p-2.5">নাম ও জন্ম</th><th class="p-2.5">ঠিকানা ও বর্ষ</th><th class="p-2.5">মোবাইল ও বেতন</th><th class="p-2.5 text-center">অ্যাকশন</th></tr></thead><tbody id="stu-list-body"></tbody></table></div>
+      </div>
+    </div>
 
-  function fillMarksFromText(rawText, startIdx = 0) {
-    const lines = String(rawText || '').split(/\r?\n/).map(x => normEn(x).replace(/[^0-9.]/g, '')).filter((_, i, a) => !(i === a.length - 1 && _ === ''));
-    let cnt = 0;
-    lines.forEach((val, idx) => {
-      const targetStu = sheetStudents[startIdx + idx];
-      if (!targetStu) return;
-      const inp = document.getElementById(`mk-${targetStu.id}`);
-      if (inp && val !== '') { inp.value = val; cnt++; }
-    });
-    if (cnt) toast(`✅ ${fmt(cnt)} জন ছাত্রের নম্বর সিরিয়াল অনুযায়ী বসে গেছে!`);
-  }
+    <div id="stu-mode-history" class="hidden bg-white p-4 rounded-2xl border space-y-4">
+      <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+        <h3 class="font-bold text-lg text-blue-900">📜 বিগত শিক্ষাবর্ষের শিক্ষার্থীর তালিকা</h3>
+        <button onclick="app.printHistoryList()" class="bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🖨️ প্রিন্ট</button>
+      </div>
+      <div class="grid md:grid-cols-3 gap-2 text-xs">
+        <select id="hist-year-sel" onchange="app.renderHistoryList()" class="border rounded-xl px-3 py-2 bg-white"></select>
+        <select id="hist-dept-sel" onchange="app.fillHistClasses()" class="border rounded-xl px-3 py-2 bg-white"></select>
+        <select id="hist-cls-sel" onchange="app.renderHistoryList()" class="border rounded-xl px-3 py-2 bg-white"></select>
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2.5">ফরম/রোল</th><th class="p-2.5">নাম ও পিতা</th><th class="p-2.5">বিভাগ ও বর্ষ</th><th class="p-2.5">অবস্থা</th><th class="p-2.5">মোবাইল</th></tr></thead><tbody id="hist-list-body"></tbody></table></div>
+    </div>
 
-  function loadSubjectMarkSheet() {
-    const idxStr = ctx.val('rb-active-sub'), wrap = document.getElementById('rb-sheet-wrap');
-    if (idxStr === '' || !rbSubjects[Number(idxStr)]) { wrap.innerHTML = `<p class="text-slate-400">ওপরে বিষয় যোগ করে একটি বিষয় বেছে নিন</p>`; sheetStudents = []; return; }
-    const sub = rbSubjects[Number(idxStr)], yr = ctx.val('rb-year'), typ = ctx.val('rb-type'), dept = ctx.val('rb-dept'), cls = ctx.val('rb-class');
-    sheetStudents = st.students.filter(s => (!s.studentStatus || s.studentStatus === 'active') && s.deptName === dept && s.className === cls)
-      .sort((a, b) => (Number(a.serialOrder) || 99999) - (Number(b.serialOrder) || 99999) || (Number(normEn(a.roll)) || 99999) - (Number(normEn(b.roll)) || 99999));
-    if (!sheetStudents.length) { wrap.innerHTML = `<p class="text-red-600">এই জামাতে কোনো অধ্যয়নরত শিক্ষার্থী নেই।</p>`; return; }
+    <div id="stu-mode-farewell" class="hidden bg-white p-4 rounded-2xl border space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-lg text-emerald-800">🎓 বিদায়ী ছাত্র তালিকা</h3>
+        <button onclick="app.openQuickDepart('farewell')" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ বিদায়ী ছাত্র যোগ</button>
+      </div>
+      <div id="fw-dept-view" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+      <div id="fw-class-view" class="hidden space-y-3">
+        <div class="flex items-center gap-2"><button onclick="app.showFwDepts()" class="bg-slate-100 px-3 py-1 rounded-lg text-xs font-bold">← বিভাগ</button><h4 id="fw-dept-title" class="font-bold text-emerald-800"></h4></div>
+        <div id="fw-class-grid" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+      </div>
+      <div id="fw-list-view" class="hidden space-y-3">
+        <div class="flex items-center gap-2"><button onclick="app.backToFwClasses()" class="bg-slate-100 px-3 py-1 rounded-lg text-xs font-bold">← জামাত</button><h4 id="fw-cls-title" class="font-bold text-blue-900"></h4></div>
+        <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2.5">ফরম</th><th class="p-2.5">নাম</th><th class="p-2.5">বিবরণ</th><th class="p-2.5">মোবাইল</th><th class="p-2.5">অ্যাকশন</th></tr></thead><tbody id="fw-list-body"></tbody></table></div>
+      </div>
+    </div>
 
-    wrap.innerHTML = `
-      <div class="overflow-x-auto"><table class="w-full text-xs text-left border"><thead class="bg-emerald-800 text-white"><tr><th class="p-2">ক্রম</th><th class="p-2">ফরম / রোল</th><th class="p-2">শিক্ষার্থীর নাম</th><th class="p-2">${esc(sub.name)} (পূর্ণমান: ${sub.full})</th></tr></thead>
-      <tbody>${sheetStudents.map((s, idx) => {
-        const res = findStuResult(yr, typ, cls, s), existing = res?.subjects?.find(x => x.name === sub.name);
-        return `<tr class="border-b"><td class="p-2 font-bold text-slate-500">#${fmt(idx+1)}</td><td class="p-2">ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || '-')}</td><td class="p-2 font-bold">${esc(s.name)}</td>
-          <td class="p-2"><input id="mk-${s.id}" data-idx="${idx}" type="number" min="0" max="${sub.full}" value="${existing !== undefined ? existing.obtained : ''}" placeholder="নম্বর / পেস্ট" class="rb-mk-inp w-28 border border-emerald-400 rounded-lg px-2.5 py-1.5 bg-white font-bold" /></td></tr>`;
-      }).join('')}</tbody></table></div>
-      <button type="button" onclick="app.saveSubjectMarks()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl shadow">💾 "${esc(sub.name)}" বিষয়ের সকল নম্বর সেভ করুন</button>`;
+    <div id="stu-mode-expelled" class="hidden bg-white p-4 rounded-2xl border space-y-4">
+      <div class="flex justify-between items-center border-b pb-2">
+        <h3 class="font-bold text-lg text-red-700">🚫 কর্তনকৃত শিক্ষার্থী তালিকা</h3>
+        <button onclick="app.openQuickDepart('expelled')" class="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">+ কর্তনকৃত যোগ</button>
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-xs text-left"><thead><tr class="bg-slate-100 border-b"><th class="p-2.5">ফরম</th><th class="p-2.5">নাম ও জামাত</th><th class="p-2.5">কারণ ও তারিখ</th><th class="p-2.5">মোবাইল</th><th class="p-2.5">অ্যাকশন</th></tr></thead><tbody id="exp-list-body"></tbody></table></div>
+    </div>
+  </div>
 
-    wrap.querySelectorAll('.rb-mk-inp').forEach(inp => inp.addEventListener('paste', e => {
-      const txt = e.clipboardData?.getData('text') || '';
-      if (txt.includes('\n')) { e.preventDefault(); fillMarksFromText(txt, Number(inp.dataset.idx || 0)); }
-    }));
-  }
-
-  async function saveSubjectMarks() {
-    const idx = Number(ctx.val('rb-active-sub')), sub = rbSubjects[idx]; if (!sub) return;
-    const yr = ctx.val('rb-year'), typ = ctx.val('rb-type'), dept = ctx.val('rb-dept'), cls = ctx.val('rb-class');
-    const jobs = [];
-    sheetStudents.forEach(s => {
-      const raw = document.getElementById(`mk-${s.id}`)?.value;
-      if (raw === '' || raw === undefined) return;
-      const obtained = Number(raw), ex = findStuResult(yr, typ, cls, s);
-      const docId = ex ? ex.id : `res_${safeId(yr)}_${safeId(typ)}_${safeId(cls)}_${safeId(s.dakhila)}`;
-      const subs = ex && Array.isArray(ex.subjects) ? ex.subjects.map(x => ({ ...x })) : [];
-      const found = subs.find(x => x.name === sub.name);
-      if (found) { found.full = Number(sub.full); found.obtained = obtained; } else subs.push({ name: sub.name, full: Number(sub.full), obtained });
-      const fullTotal = subs.reduce((a, b) => a + Number(b.full || 0), 0), obtainedTotal = subs.reduce((a, b) => a + Number(b.obtained || 0), 0);
-      const avg = fullTotal ? ((obtainedTotal / fullTotal) * 100).toFixed(2) : '0';
-      const hasFail = subs.some(x => (x.obtained / (x.full || 100)) * 100 < 33), pct = Number(avg);
-      const grade = hasFail ? 'রাসিব (F)' : pct >= 80 ? 'মুমতায (A+)' : pct >= 70 ? 'জায়্যিদ জিদ্দান (A)' : pct >= 60 ? 'জায়্যিদ (B)' : pct >= 50 ? 'মাকবুল (C)' : 'সাধারণ (D)';
-      jobs.push(setDoc(doc(db, 'results', docId), {
-        examYear: yr, examType: typ, exam: `${typ} ${yr}`, deptName: dept, className: cls, dakhila: s.dakhila, roll: s.roll || '', name: s.name, meritRank: ex?.meritRank || '',
-        subjects: subs, fullTotal, obtainedTotal, marks: `${obtainedTotal}/${fullTotal}`, average: `${avg}%`, grade, status: hasFail ? 'অনুত্তীর্ণ' : 'উত্তীর্ণ', createdAt: ex?.createdAt || Date.now()
-      }, { merge: true }));
-    });
-    if (!jobs.length) { toast('অন্তত একজন ছাত্রের নম্বর দিন', true); return; }
-    await Promise.all(jobs); toast(`"${sub.name}" বিষয়ের নম্বর সেভ হয়েছে!`); await ctx.loadAll();
-  }
-
-  async function autoCalcMeritRanks() {
-    const yr = ctx.val('rb-year'), typ = ctx.val('rb-type'), cls = ctx.val('rb-class');
-    const all = st.results.filter(r => normEn(r.examYear) === normEn(yr) && normEn(r.examType) === normEn(typ) && normEn(r.className) === normEn(cls));
-    if (!all.length) { toast('এই পরীক্ষার কোনো ফলাফল পাওয়া যায়নি', true); return; }
-    const passed = all.filter(r => r.status === 'উত্তীর্ণ').sort((a, b) => Number(b.obtainedTotal || 0) - Number(a.obtainedTotal || 0));
-    const jobs = []; let rank = 0, lastScore = null;
-    passed.forEach((r, idx) => { if (r.obtainedTotal !== lastScore) { rank = idx + 1; lastScore = r.obtainedTotal; } jobs.push(updateDoc(doc(db, 'results', r.id), { meritRank: bnOrd(rank) })); });
-    all.filter(r => r.status !== 'উত্তীর্ণ').forEach(r => jobs.push(updateDoc(doc(db, 'results', r.id), { meritRank: '-' })));
-    await Promise.all(jobs); toast('মেধা স্থান স্বয়ংক্রিয়ভাবে সেট হয়েছে!'); await ctx.loadAll();
-  }
-
-  function renderResults() {
-    const list = st.results.filter(r => ctx.canAccessClass(r.deptName || '', r.className));
-    document.getElementById('res-list-body').innerHTML = list.map(r => `<tr class="border-b"><td class="p-2">${esc(r.examYear||'')} ${esc(r.examType||r.exam)}<br>${esc(r.className)}</td><td class="p-2"><b>${esc(r.name)}</b><br>ফরম: ${esc(r.dakhila)} | রোল: ${esc(r.roll||'-')}<br><span class="text-[10px] text-slate-500">বিষয়: ${(r.subjects||[]).length} টি</span></td><td class="p-2">${esc(r.marks)} (${esc(r.average||'-')})</td><td class="p-2">মেধা: <b>${esc(r.meritRank||'-')}</b><br>${esc(r.grade)} (${esc(r.status)})</td><td class="p-2 space-x-1"><button onclick="app.editResultMerit('${r.id}')" class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded">মেধা</button><button onclick="app.delItem('results','${r.id}')" class="text-red-600">মুছুন</button></td></tr>`).join('') || `<tr><td colspan="5" class="p-3 text-center text-slate-400">ফলাফল নেই</td></tr>`;
-  }
-
-  Object.assign(window.app, {
-    fillRbClasses, loadSubjectMarkSheet, saveSubjectMarks, autoCalcMeritRanks,
-    applyExcelPaste: () => { if (!sheetStudents.length) { toast('আগে বিষয় ও ছাত্র তালিকা আনুন', true); return; } fillMarksFromText(document.getElementById('rb-excel-paste').value, 0); document.getElementById('rb-excel-box').classList.add('hidden'); },
-    addResultSubject: () => { const name = ctx.val('rb-sub-name'), full = Number(ctx.val('rb-sub-full') || 100); if (!name) return; rbSubjects.push({ name, full }); document.getElementById('rb-sub-name').value = ''; renderRbSubjects(); },
-    removeRbSub: i => { rbSubjects.splice(i, 1); renderRbSubjects(); },
-    saveSubjectTemplate: async () => { const dept = ctx.val('rb-dept'), cls = ctx.val('rb-class'); if (!cls) return; await setDoc(doc(db, 'exam_templates', `tpl_${safeId(dept)}_${safeId(cls)}`), { deptName: dept, className: cls, subjects: rbSubjects, createdAt: Date.now() }); toast('বিষয়ের তালিকা সেভ হয়েছে!'); ctx.loadAll(); },
-    loadSubjectTemplate: () => { const tpl = st.templates.find(t => t.deptName === ctx.val('rb-dept') && t.className === ctx.val('rb-class')); rbSubjects = tpl ? [...tpl.subjects] : []; renderRbSubjects(); },
-    editResultMerit: async id => { const r = st.results.find(x => x.id === id); if (!r) return; const m = await askInput('মেধা স্থান লিখুন:', r.meritRank || ''); if (m === null) return; await updateDoc(doc(db, 'results', id), { meritRank: m }); toast('মেধা স্থান আপডেট হয়েছে!'); ctx.loadAll(); }
-  });
-
-  return { fillRbDepts, renderResults };
-}
+  ${adminStuModalsHTML}
+`;
