@@ -1,4 +1,4 @@
-import { esc, fmt, fetchCol } from "./fb.js";
+import { esc, fmt, fetchCol, safeMediaSrc } from "./fb.js";
 import { getEduDirectorSign, getPublicSettings } from "./public-forms.js";
 
 const norm = s => String(s ?? '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).trim().toLowerCase();
@@ -19,12 +19,12 @@ function getPrintHeader(subTitle) {
 }
 
 function getPrintFooter() {
-  const eduSign = getEduDirectorSign();
+  const eduSign = safeMediaSrc(getEduDirectorSign(), 'image', '');
   return `
     <div class="flex justify-between items-end pt-10 mt-6 border-t border-slate-300 text-xs md:text-sm">
-      <div class="text-left text-slate-600"><p>প্রকাশের তারিখ: ${new Date().toLocaleDateString('bn-BD')}</p></div>
+      <div class="text-left text-slate-600"><p>প্রকাশের তারিখ: ${new Date().toLocaleDateString('bn-BD', { timeZone: 'Asia/Dhaka' })}</p></div>
       <div class="text-center">
-        ${eduSign ? `<img src="${eduSign}" class="h-10 mx-auto object-contain mb-0.5" />` : `<div class="h-8"></div>`}
+        ${eduSign ? `<img src="${esc(eduSign)}" class="h-10 mx-auto object-contain mb-0.5" />` : `<div class="h-8"></div>`}
         <div class="w-48 border-t-2 border-slate-700 pt-1 font-bold text-slate-800">শিক্ষা পরিচালকের স্বাক্ষর</div>
         <p class="text-[11px] text-slate-500">এহয়াউল উলুম আরবিয়া মাদ্রাসা</p>
       </div>
@@ -38,7 +38,7 @@ export async function searchResult() {
   if (!frm) { out.innerHTML = `<p class="text-sm text-red-600">দয়া করে ফরম নম্বর বা রোল লিখুন।</p>`; return; }
   out.innerHTML = `<p class="text-sm text-slate-500">ফলাফল খোঁজা হচ্ছে...</p>`;
   const all = await fetchCol('results');
-  const matches = all.filter(r => (norm(r.dakhila) === frm || norm(r.roll) === frm) && (!yr || norm(r.examYear || r.exam).includes(yr)) && (!typ || norm(r.examType || r.exam).includes(typ)) && (!cls || norm(r.className).includes(cls)));
+  const matches = all.filter(r => r.published !== false && (norm(r.dakhila) === frm || norm(r.roll) === frm) && (!yr || norm(r.examYear || r.exam).includes(yr)) && (!typ || norm(r.examType || r.exam).includes(typ)) && (!cls || norm(r.className).includes(cls)));
   out.innerHTML = matches.length ? matches.map(r => `
     <div class="p-6 bg-white border-2 border-emerald-600 rounded-2xl space-y-4 text-sm mt-3 print:border-slate-800">
       ${getPrintHeader('একাডেমিক ফলাফল পত্র (মার্কশিট)')}
@@ -57,8 +57,8 @@ export async function searchMadrasaResult() {
   const cls = norm(document.getElementById('res-m-class').value), out = document.getElementById('madrasa-result-output');
   out.innerHTML = `<p class="text-sm text-slate-500">তালিকা তৈরি হচ্ছে...</p>`;
   const all = await fetchCol('results');
-  const list = all.filter(r => (!yr || norm(r.examYear || r.exam).includes(yr)) && (!typ || norm(r.examType || r.exam).includes(typ)) && (!cls || norm(r.className).includes(cls)))
-    .sort((a, b) => (Number(norm(a.meritRank)) || 9999) - (Number(norm(b.meritRank)) || 9999) || (Number(b.obtainedTotal) || 0) - (Number(a.obtainedTotal) || 0));
+  const list = all.filter(r => r.published !== false && (!yr || norm(r.examYear || r.exam).includes(yr)) && (!typ || norm(r.examType || r.exam).includes(typ)) && (!cls || norm(r.className).includes(cls)))
+    .sort((a, b) => (parseInt(norm(a.meritRank), 10) || 9999) - (parseInt(norm(b.meritRank), 10) || 9999) || (Number(b.obtainedTotal) || 0) - (Number(a.obtainedTotal) || 0));
   const passed = list.filter(r => r.status === 'উত্তীর্ণ').length;
   out.innerHTML = list.length ? `
     <div class="p-6 bg-white border-2 border-blue-700 rounded-2xl space-y-4 print:border-slate-800">
