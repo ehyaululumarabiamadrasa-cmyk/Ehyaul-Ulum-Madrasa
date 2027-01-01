@@ -1,5 +1,5 @@
-import { db, esc, fmt, toast } from "./fb.js";
-import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { db, esc, fmt, toast, safeMediaSrc, hashFeeKey } from "./fb.js";
+import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { publicPagesHTML } from "./public-pages.js";
 import { admissionHTML } from "./admission-ui.js";
 import { adminHTML } from "./admin-ui.js";
@@ -10,8 +10,10 @@ import { initPublicForms, loadPublicSettings, loadHomeMedia, getPayNums, getGall
 document.getElementById('public-pages-container').innerHTML = publicPagesHTML;
 document.getElementById('page-admission').innerHTML = admissionHTML;
 document.getElementById('admin-view').innerHTML = adminHTML;
+window.__appLoaded = true;
 
 const navStack = [{ kind: 'page', page: 'home' }];
+const feeChkTimes = [];
 
 function updateBackBar() {
   document.getElementById('back-bar')?.classList.toggle('hidden', navStack.length <= 1);
@@ -51,8 +53,14 @@ window.app = {
     else if (prev.kind === 'dept' && window.app._showDeptUI) window.app._showDeptUI(prev.id);
     else if (prev.kind === 'class' && window.app._showClassUI) window.app._showClassUI(prev.deptId, prev.cls);
   },
-  openGallery: idx => { const g = getGalleryCache()[idx]; if (!g) return; document.getElementById('gal-modal-img').src = g.image; document.getElementById('gal-modal-title').textContent = g.title; document.getElementById('gallery-modal').classList.remove('hidden'); },
-  copyPay: k => { navigator.clipboard.writeText(getPayNums()[k] || ''); toast('নম্বর কপি হয়েছে!'); },
+  openGallery: idx => {
+    const g = getGalleryCache()[idx]; if (!g) return;
+    const src = safeMediaSrc(g.image, 'image', 'logo.jpg');
+    document.getElementById('gal-modal-img').src = src;
+    document.getElementById('gal-modal-title').textContent = g.title || '';
+    document.getElementById('gallery-modal').classList.remove('hidden');
+  },
+  copyPay: k => { navigator.clipboard?.writeText(getPayNums()[k] || ''); toast('নম্বর কপি হয়েছে!'); },
   copyPermAddr: () => { const chk = document.getElementById('adm-same-addr').checked; ['vill','po','thana','dist'].forEach(f => document.getElementById('adm-pres-' + f).value = chk ? document.getElementById('adm-perm-' + f).value : ''); },
   switchResultMode: mode => {
     document.getElementById('res-mode-individual').classList.toggle('hidden', mode !== 'individual');
@@ -64,9 +72,27 @@ window.app = {
   checkFeeStatus: async () => {
     const roll = document.getElementById('fee-chk-roll').value.trim(), dakhila = document.getElementById('fee-chk-dakhila').value.trim(), out = document.getElementById('fee-status-out');
     if (!roll || !dakhila) { out.innerHTML = `<p class="text-red-600">রোল ও ফরম/দাখিলা লিখুন।</p>`; return; }
-    const snap = await getDocs(query(collection(db, 'fee_payments'), where('dakhila', '==', dakhila)));
-    const m = []; snap.forEach(x => { if (String(x.data().roll).trim() === roll) m.push(x.data()); });
-    out.innerHTML = m.length ? m.map(f => `<div class="p-2.5 bg-slate-50 border rounded-xl mt-1">${esc(f.month)} — ৳ ${fmt(f.amount)} — <b class="${f.status==='পরিশোধিত'?'text-emerald-700':'text-amber-600'}">${esc(f.status)}</b></div>`).join('') : `<p class="text-slate-500">কোনো রেকর্ড পাওয়া যায়নি।</p>`;
+    const now = Date.now();
+    while (feeChkTimes.length && now - feeChkTimes[0] > 30000) feeChkTimes.shift();
+    if (feeChkTimes.length >= 5) { out.innerHTML = `<p class="text-amber-700">অনুগ্রহ করে ৩০ সেকেন্ড পর আবার চেষ্টা করুন।</p>`; return; }
+    feeChkTimes.push(now);
+    out.innerHTML = `<p class="text-slate-500">যাচাই করা হচ্ছে...</p>`;
+    try {
+      const key = await hashFeeKey(dakhila, roll);
+      const snap = await getDoc(doc(db, 'fee_verifications', key));
+      const serverEntries = snap.exists() && Array.isArray(snap.data().entries) ? snap.data().entries : [];
+      let localPending = [];
+      try { localPending = JSON.parse(localStorage.getItem('ehya_pending_' + key) || '[]'); } catch (e) {}
+      const merged = [...serverEntries];
+      localPending.forEach(lp => {
+        if (!merged.some(se => se.month === lp.month && Number(se.amount) === Number(lp.amount))) merged.push(lp);
+      });
+      out.innerHTML = merged.length
+        ? merged.map(f => `<div class="p-2.5 bg-slate-50 border rounded-xl mt-1">${esc(f.month)} ${f.year ? esc(f.year) : ''} — ৳ ${fmt(f.amount)} — <b class="${f.status==='পরিশোধিত'?'text-emerald-700':'text-amber-600'}">${esc(f.status)}</b></div>`).join('')
+        : `<p class="text-slate-500">কোনো রেকর্ড পাওয়া যায়নি।</p>`;
+    } catch (e) {
+      out.innerHTML = `<p class="text-red-600">যাচাই করা যায়নি, পরে আবার চেষ্টা করুন।</p>`;
+    }
   }
 };
 
