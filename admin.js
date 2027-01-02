@@ -1,6 +1,6 @@
-import { auth, db, SUPER_ADMIN, today, toast, fetchCol, createSecondaryAuthUser, compressPhoto, esc } from "./fb.js";
+import { auth, db, SUPER_ADMIN, today, toast, fetchCol, createSecondaryAuthUser, compressPhoto, esc, writeAuditLog, syncFeeVerificationByPair } from "./fb.js";
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { collection, doc, addDoc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { collection, doc, addDoc, getDoc, getDocs, setDoc, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupStudentAndAtt } from "./admin-stu.js";
 import { setupTeacherAndResults } from "./admin-res-tch.js";
 import { PERMS, renderOverview, renderAccounts, renderOtherAdminTabs } from "./admin-render.js";
@@ -12,13 +12,37 @@ import { getPrincipalSign, getEduDirectorSign, getPublicSettings } from "./publi
 const st = {
   departments:[], students:[], teachers:[], hostel:[], donors:[], accounts:[], admissions:[],
   fees:[], onlineDon:[], corrections:[], results:[], messages:[], admins:[], notices:[], gallery:[],
-  attendance:[], holidays:[], leaves:[], templates:[], schedules:[], tchAtt:[]
+  attendance:[], holidays:[], leaves:[], templates:[], schedules:[], tchAtt:[], auditLogs:[]
 };
 
 let isSuper = false, myEmail = '', myPerms = [], allowedDepts = [], allowedClasses = [], stuMod, resTchMod, payMod;
 let pendingSign = null, pendingEduSign = null, loginTried = false, setBanks = [];
 const val = id => (document.getElementById(id)?.value || '').trim();
 const readPdfData = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = e => res(e.target.result); r.onerror = rej; r.readAsDataURL(file); });
+const hasP = p => isSuper || myPerms.includes(p);
+
+async function fetchScoped(colName) {
+  if (isSuper || (allowedDepts.length === 0 && allowedClasses.length === 0)) return fetchCol(colName);
+  const map = new Map(), cleanDepts = allowedDepts.filter(Boolean);
+  for (let i = 0; i < cleanDepts.length; i += 10) {
+    const snap = await getDocs(query(collection(db, colName), where('deptName', 'in', cleanDepts.slice(i, i + 10))));
+    snap.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+  }
+  const classPairs = allowedClasses.filter(x => x.includes('::')).map(x => {
+    const p = x.split('::'); return [p[0], p.slice(1).join('::')];
+  }).filter(([d, c]) => d && c && !cleanDepts.includes(d));
+  await Promise.all(classPairs.map(async ([d, c]) => {
+    const snap = await getDocs(query(collection(db, colName), where('deptName', '==', d), where('className', '==', c)));
+    snap.forEach(ds => map.set(ds.id, { id: ds.id, ...ds.data() }));
+  }));
+  return [...map.values()].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+async function fetchOwn(colName, fieldName) {
+  const snap = await getDocs(query(collection(db, colName), where(fieldName, '==', myEmail)));
+  const arr = []; snap.forEach(d => arr.push({ id: d.id, ...d.data() }));
+  return arr.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
 
 export function setupAdmin(reloadPublic, reloadMedia) {
   ['acc-date','don-date','not-date','att-date','lv-from','lv-to','tch-att-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = today(); });
@@ -29,7 +53,8 @@ export function setupAdmin(reloadPublic, reloadMedia) {
 
   async function add(col, data, form, resetDate = null) {
     try {
-      await addDoc(collection(db, col), { ...data, createdAt: Date.now() });
+      const ref = await addDoc(collection(db, col), { ...data, createdAt: Date.now() });
+      await writeAuditLog('নতুন তথ্য সংরক্ষণ', col, ref.id, data.name || data.title || '');
       form.reset(); if (resetDate) document.getElementById(resetDate).value = today();
       toast('সংরক্ষিত হয়েছে!'); await loadAllAdminData();
       if ((col === 'notices' || col === 'gallery') && reloadMedia) reloadMedia();
@@ -37,7 +62,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     } catch (e) { toast('সংরক্ষণ ব্যর্থ!', true); }
   }
 
-  const ctx = { isSuper: () => isSuper, myEmail: () => myEmail, canAccessDept, canAccessClass, loadAll: loadAllAdminData, val, add, reloadMedia };
+  const ctx = { isSuper: () => isSuper, hasPerm: hasP, myEmail: () => myEmail, canAccessDept, canAccessClass, loadAll: loadAllAdminData, val, add, reloadMedia };
   stuMod = setupStudentAndAtt(st, ctx);
   resTchMod = setupTeacherAndResults(st, ctx);
   payMod = setupPayments(st, ctx);
@@ -69,6 +94,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     const pubToggle = document.getElementById('drawer-pub-toggle'), pubLinks = document.getElementById('drawer-public-links');
     if (!user) {
       isSuper = false; myPerms = []; myEmail = ''; allowedDepts = []; allowedClasses = [];
+      window.__isSuperAuthUser = false;
       adminLinks.classList.add('hidden'); superBtn.classList.add('hidden');
       pubToggle?.classList.add('hidden'); pubLinks?.classList.remove('hidden');
       document.getElementById('admin-login-box').classList.remove('hidden');
@@ -76,16 +102,36 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     }
     myEmail = (user.email || '').toLowerCase();
     isSuper = (myEmail === SUPER_ADMIN);
+    window.__isSuperAuthUser = isSuper;
+    if (window.__setMaintBypass) window.__setMaintBypass(isSuper);
+
     if (!isSuper) {
-      let allowed = false;
-      try { const s = await getDoc(doc(db, 'admins', myEmail)); if (s.exists()) { allowed = true; const d = s.data(); myPerms = d.permissions || ['overview']; allowedDepts = d.allowedDepts || []; allowedClasses = d.allowedClasses || []; } } catch (e) {}
-      if (!allowed) { loginTried = false; await signOut(auth); document.getElementById('login-error').innerText = 'এই ইমেইলটির এডমিন অনুমতি নেই!'; toast('অনুমতি নেই!', true); return; }
+      let allowed = false, disabledMsg = 'এই ইমেইলটির এডমিন অনুমতি নেই!';
+      try {
+        const s = await getDoc(doc(db, 'admins', myEmail));
+        if (s.exists()) {
+          const d = s.data();
+          if (d.active === false) {
+            disabledMsg = 'আপনার সহকারী এডমিন অ্যাকাউন্টটি নিষ্ক্রিয় করা হয়েছে!';
+          } else {
+            allowed = true;
+            myPerms = d.permissions || ['overview'];
+            allowedDepts = d.allowedDepts || [];
+            allowedClasses = d.allowedClasses || [];
+          }
+        }
+      } catch (e) {}
+      if (!allowed) {
+        loginTried = false; await signOut(auth);
+        document.getElementById('login-error').innerText = disabledMsg;
+        toast(disabledMsg, true); return;
+      }
     } else { myPerms = PERMS.map(p => p[0]); allowedDepts = []; allowedClasses = []; }
 
     adminLinks.classList.remove('hidden'); superBtn.classList.toggle('hidden', !isSuper);
     pubToggle?.classList.remove('hidden'); pubLinks?.classList.add('hidden');
     const arr = document.getElementById('drawer-pub-arrow'); if (arr) arr.textContent = '▼';
-    document.getElementById('add-dept-form').classList.toggle('hidden', !isSuper);
+    document.getElementById('add-dept-form')?.classList.toggle('hidden', !isSuper);
     document.querySelectorAll('.adm-nav').forEach(b => b.classList.toggle('hidden', !isSuper && !myPerms.includes(b.dataset.perm)));
     document.getElementById('admin-login-box').classList.add('hidden');
     document.getElementById('admin-panel').classList.remove('hidden');
@@ -101,10 +147,20 @@ export function setupAdmin(reloadPublic, reloadMedia) {
   document.getElementById('assistant-form').addEventListener('submit', async e => {
     e.preventDefault(); if (!isSuper) return;
     const email = val('ast-email').toLowerCase(), name = val('ast-name'), pass = document.getElementById('ast-pass').value;
+    if (email === SUPER_ADMIN) { toast('সুপার এডমিন ইমেইল পরিবর্তন করা যাবে না!', true); return; }
     const permissions = [...document.querySelectorAll('.ast-perm-chk:checked')].map(c => c.value);
     const aDepts = [...document.querySelectorAll('.ast-dept-chk:checked')].map(c => c.value);
     const aCls = [...document.querySelectorAll('.ast-cls-chk:checked')].map(c => c.value);
-    try { if (pass) { try { await createSecondaryAuthUser(email, pass); } catch (err) { if (err.code !== 'auth/email-already-in-use') throw err; } } await setDoc(doc(db, 'admins', email), { name, email, role: 'assistant', permissions, allowedDepts: aDepts, allowedClasses: aCls, createdAt: Date.now() }); e.target.reset(); toast('সহকারী এডমিন সেভ হয়েছে!'); loadAllAdminData(); } catch (err) { toast('ত্রুটি: ' + err.message, true); }
+    const existing = st.admins.find(x => x.id === email);
+    try {
+      if (pass) { try { await createSecondaryAuthUser(email, pass); } catch (err) { if (err.code !== 'auth/email-already-in-use') throw err; } }
+      await setDoc(doc(db, 'admins', email), {
+        name, email, role: 'assistant', active: existing ? (existing.active !== false) : true,
+        permissions, allowedDepts: aDepts, allowedClasses: aCls, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now()
+      });
+      await writeAuditLog('সহকারী এডমিন সংরক্ষণ/আপডেট', 'admins', email, `${name} (${permissions.join(',')})`);
+      e.target.reset(); toast('সহকারী এডমিন সেভ হয়েছে!'); loadAllAdminData();
+    } catch (err) { toast('ত্রুটি: ' + err.message, true); }
   });
 
   document.getElementById('notice-form').addEventListener('submit', async e => { e.preventDefault(); const f = document.getElementById('not-pdf').files[0]; let pdfData = '', pdfName = ''; if (f) { if (f.size > 720 * 1024) { toast('PDF ৭০০ কেবির কম হতে হবে', true); return; } pdfData = await readPdfData(f); pdfName = f.name; } await add('notices', { date: val('not-date'), title: val('not-title'), body: val('not-body'), pdfData, pdfName, pdfUrl: val('not-pdf-url') }, e.target, 'not-date'); });
@@ -127,6 +183,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
       gatePassTimes:val('set-gate-pass'), about:val('set-about'), departments:val('set-departments'), committee:val('set-committee'),
       principalSign: finalSign, eduDirectorSign: finalEdu
     }, { merge: true });
+    await writeAuditLog('সেটিংস আপডেট', 'public_info', 'settings');
     pendingSign = null; pendingEduSign = null; await reloadPublic(); toast('সেটিংস সেভ হয়েছে!');
   });
 
@@ -147,30 +204,49 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     openAdminTab: tab => { if (tab === 'admins' && !isSuper) { toast('শুধু সুপার এডমিন দেখতে পারবেন', true); return; } if (tab !== 'leave' && tab !== 'admins' && !isSuper && !myPerms.includes(tab)) { toast('অনুমতি নেই!', true); return; } window.app.pushNav({ kind: 'adminTab', tab }); showAdminTabUI(tab); },
     loadAllAdminData: async () => { toast('রিফ্রেশ হচ্ছে...'); await loadAllAdminData(); if (reloadPublic) await reloadPublic(); if (reloadMedia) await reloadMedia(); toast('✅ সব তথ্য রিফ্রেশ হয়েছে!'); },
     renderAccounts: () => renderAccounts(st, val),
+    exportFullBackup: async () => {
+      if (!isSuper) return;
+      toast('ব্যাকআপ তৈরি হচ্ছে...');
+      const cols = ['admins','public_info','departments','students','teachers','hostel','donors','accounts','admissions','fee_payments','fee_verifications','online_donations','correction_requests','results','messages','notices','gallery','attendance','holidays','teacher_leaves','exam_templates','teacher_schedules','teacher_attendance','audit_logs'];
+      const dump = { exportedAt: new Date().toISOString(), projectId: 'ehyaul-ulum-arabia-madrasa', collections: {} };
+      for (const c of cols) {
+        try { dump.collections[c] = await fetchCol(c); } catch (e) { dump.collections[c] = { error: e.message }; }
+      }
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = `ehyaul-ulum-backup-${today()}.json`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      await writeAuditLog('পূর্ণ ডাটাবেজ ব্যাকআপ ডাউনলোড', 'all', 'backup');
+      toast('✅ সম্পূর্ণ ব্যাকআপ ডাউনলোড হয়েছে!');
+    },
+    syncAllFeeVerifications: async () => {
+      if (!isSuper) return;
+      toast('ফি যাচাই রেকর্ড সিঙ্ক হচ্ছে...');
+      const allFees = await fetchCol('fee_payments');
+      const seen = new Set(), jobs = [];
+      allFees.forEach(f => {
+        if (!f.dakhila || !f.roll) return;
+        const k = `${String(f.dakhila).trim().toLowerCase()}::${String(f.roll).trim().toLowerCase()}`;
+        if (seen.has(k)) return;
+        seen.add(k);
+        jobs.push(syncFeeVerificationByPair(f.dakhila, f.roll, allFees));
+      });
+      await Promise.all(jobs);
+      await writeAuditLog('ফি যাচাই ইনডেক্স সিঙ্ক', 'fee_verifications', 'bulk', `${seen.size} টি রেকর্ড`);
+      toast(`✅ ${seen.size} জন শিক্ষার্থীর ফি যাচাই রেকর্ড সিঙ্ক সম্পন্ন!`);
+    },
     adminLogout: async () => { await signOut(auth); window.app.openPage('home'); toast('লগআউট সম্পন্ন'); }
   });
 }
 
 async function loadAllAdminData() {
   try {
-    [st.departments, st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.notices, st.gallery, st.attendance, st.holidays, st.leaves, st.templates, st.schedules, st.tchAtt, st.admins] = await Promise.all([
-      fetchCol('departments'), fetchCol('students'), fetchCol('teachers'), fetchCol('hostel'), fetchCol('donors'),
-      fetchCol('accounts'), fetchCol('admissions'), fetchCol('fee_payments'), fetchCol('online_donations'),
-      fetchCol('correction_requests'), fetchCol('results'), fetchCol('messages'), fetchCol('notices'), fetchCol('gallery'),
-      fetchCol('attendance'), fetchCol('holidays'), fetchCol('teacher_leaves'), fetchCol('exam_templates'), fetchCol('teacher_schedules'), fetchCol('teacher_attendance'),
-      isSuper ? fetchCol('admins') : Promise.resolve([])
-    ]);
-    if (st.departments.length === 0 && isSuper) { for (const name of ['কিতাব বিভাগ', 'নুরানী বিভাগ', 'নাজেরা বিভাগ', 'হিফজ বিভাগ']) await addDoc(collection(db, 'departments'), { name, classes: [], createdAt: Date.now() }); st.departments = await fetchCol('departments'); }
-    if (isSuper) {
-      document.getElementById('ast-dept-boxes').innerHTML = st.departments.map(d => `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ast-dept-chk" value="${d.name}" /> <span>${d.name}</span></label>`).join('');
-      const clsHtml = []; st.departments.forEach(d => (d.classes || []).forEach(c => clsHtml.push(`<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ast-cls-chk" value="${d.name}::${c}" /> <span>${c} <small class="text-slate-400">(${d.name})</small></span></label>`)));
-      document.getElementById('ast-class-boxes').innerHTML = clsHtml.join('');
-    }
-    renderOverview(st, isSuper, myPerms, { canAccessClass: (d, c) => isSuper || (allowedDepts.length === 0 && allowedClasses.length === 0) || allowedDepts.includes(d) || allowedClasses.includes(`${d}::${c}`) });
-    stuMod.renderDeptCards(); stuMod.renderFilteredStudents(); stuMod.refreshClassIfOpen(); stuMod.renderAttHistory();
-    resTchMod.renderTeachers(); resTchMod.renderMyLeaveStatus(); resTchMod.renderResults();
-    resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); resTchMod.renderMySched(); resTchMod.renderMyAttStatus();
-    payMod.refreshPayments();
-    renderOtherAdminTabs(st, isSuper, val);
-  } catch (e) { toast('ডাটা লোড ব্যর্থ!', true); }
-}
+    const needStu = hasP('students') || hasP('attendance') || hasP('results') || hasP('payments') || hasP('corrections') || hasP('overview');
+    const needAtt = hasP('attendance') || hasP('overview') || hasP('students');
+    const needTpl = hasP('results') || hasP('students');
+    const ownLeave = async () => { const s = await getDoc(doc(db, 'teacher_leaves', myEmail)); return s.exists() ? [{ id: s.id, ...s.data() }] : []; };
+
+    [st.departments, st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.notices, st.gallery, st.attendance, st.holidays, st.leaves, st.templates, st.schedules, st.tchAtt, st.admins, st.auditLogs] = await Promise.all([
+      fetchCol('departments'),
+      needStu ? fetchScoped('students') : Promise.resolve([]),
+      hasP('teachers') ? fetchCol('te
