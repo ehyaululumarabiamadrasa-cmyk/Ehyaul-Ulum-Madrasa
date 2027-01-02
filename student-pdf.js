@@ -4,7 +4,9 @@ import { getPrincipalSign, getEduDirectorSign, getPublicSettings } from "./publi
 export function showStudentPDF(s) {
   if (!s) return;
   const addr = getPublicSettings().address || 'দক্ষিণ হালিশহর, ফকির মোঃ সওদাগর রোড, ই.পি.জেড, চট্টগ্রাম, বাংলাদেশ।';
-  const signImg = getPrincipalSign(), eduImg = getEduDirectorSign();
+  const signImg = safeMediaSrc(getPrincipalSign(), 'image', '');
+  const eduImg = safeMediaSrc(getEduDirectorSign(), 'image', '');
+  const stuPhoto = safeMediaSrc(s.photo, 'image', 'logo.jpg');
   const siteUrl = 'https://ehyaululumarabiamadrasa-cmyk.github.io/Ehyaul-Ulum-Madrasa/';
   const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(siteUrl)}`;
   const ttl = document.getElementById('pdf-modal-title');
@@ -35,11 +37,11 @@ export function showStudentPDF(s) {
             <tr><td class="p-2 bg-slate-50 font-semibold">ঠিকানা</td><td class="p-2">গ্রাম: ${esc(s.village || '-')}, পো: ${esc(s.postOffice || '-')}, থানা: ${esc(s.geoThana || '-')}, জেলা: ${esc(s.geoDist || '-')}, বিভাগ: ${esc(s.geoDiv || '-')}</td></tr>
           </tbody>
         </table>
-        <div class="shrink-0 mx-auto sm:mx-0 text-center"><img src="${s.photo || 'logo.jpg'}" onerror="this.onerror=null;this.src='Logo.jpg';" class="w-28 h-36 object-cover rounded-xl border-2 border-emerald-700 bg-slate-50 shadow" /><p class="text-[10px] text-slate-500 mt-1">শিক্ষার্থীর ছবি</p></div>
+        <div class="shrink-0 mx-auto sm:mx-0 text-center"><img src="${esc(stuPhoto)}" onerror="this.onerror=null;this.src='Logo.jpg';" class="w-28 h-36 object-cover rounded-xl border-2 border-emerald-700 bg-slate-50 shadow" /><p class="text-[10px] text-slate-500 mt-1">শিক্ষার্থীর ছবি</p></div>
       </div>
       <div class="pt-10 mt-6 border-t border-slate-200 flex justify-between items-end text-xs md:text-sm">
-        <div class="text-center">${eduImg ? `<img src="${eduImg}" class="h-10 mx-auto object-contain mb-0.5" />` : `<div class="h-10"></div>`}<div class="w-40 md:w-48 border-t-2 border-slate-700 pt-1 font-bold text-slate-800">শিক্ষা পরিচালকের স্বাক্ষর</div></div>
-        <div class="text-center">${signImg ? `<img src="${signImg}" class="h-10 mx-auto object-contain mb-0.5" />` : `<div class="h-10"></div>`}<div class="w-40 md:w-48 border-t-2 border-slate-700 pt-1 font-bold text-slate-800">প্রিন্সিপালের স্বাক্ষর</div></div>
+        <div class="text-center">${eduImg ? `<img src="${esc(eduImg)}" class="h-10 mx-auto object-contain mb-0.5" />` : `<div class="h-10"></div>`}<div class="w-40 md:w-48 border-t-2 border-slate-700 pt-1 font-bold text-slate-800">শিক্ষা পরিচালকের স্বাক্ষর</div></div>
+        <div class="text-center">${signImg ? `<img src="${esc(signImg)}" class="h-10 mx-auto object-contain mb-0.5" />` : `<div class="h-10"></div>`}<div class="w-40 md:w-48 border-t-2 border-slate-700 pt-1 font-bold text-slate-800">প্রিন্সিপালের স্বাক্ষর</div></div>
       </div>
     </div>`;
   document.getElementById('student-pdf-modal').classList.remove('hidden');
@@ -47,7 +49,8 @@ export function showStudentPDF(s) {
 
 export function showStudentListPrint(list, titleLabel) {
   const addr = getPublicSettings().address || 'দক্ষিণ হালিশহর, ফকির মোঃ সওদাগর রোড, ই.পি.জেড, চট্টগ্রাম, বাংলাদেশ।';
-  const signImg = getPrincipalSign(), eduImg = getEduDirectorSign();
+  const signImg = safeMediaSrc(getPrincipalSign(), 'image', '');
+  const eduImg = safeMediaSrc(getEduDirectorSign(), 'image', '');
   const ttl = document.getElementById('pdf-modal-title');
   if (ttl) ttl.innerText = `🖨️ ${titleLabel}`;
 
@@ -73,8 +76,8 @@ export function showStudentListPrint(list, titleLabel) {
         </tbody>
       </table>
       <div class="pt-10 flex justify-between items-end">
-        <div class="text-center">${eduImg ? `<img src="${eduImg}" class="h-8 mx-auto object-contain mb-0.5" />` : `<div class="h-8"></div>`}<div class="w-40 border-t-2 border-slate-700 pt-1 font-bold">শিক্ষা পরিচালকের স্বাক্ষর</div></div>
-        <div class="text-center">${signImg ? `<img src="${signImg}" class="h-8 mx-auto object-contain mb-0.5" />` : `<div class="h-8"></div>`}<div class="w-40 border-t-2 border-slate-700 pt-1 font-bold">প্রিন্সিপালের স্বাক্ষর</div></div>
+        <div class="text-center">${eduImg ? `<img src="${esc(eduImg)}" class="h-8 mx-auto object-contain mb-0.5" />` : `<div class="h-8"></div>`}<div class="w-40 border-t-2 border-slate-700 pt-1 font-bold">শিক্ষা পরিচালকের স্বাক্ষর</div></div>
+        <div class="text-center">${signImg ? `<img src="${esc(signImg)}" class="h-8 mx-auto object-contain mb-0.5" />` : `<div class="h-8"></div>`}<div class="w-40 border-t-2 border-slate-700 pt-1 font-bold">প্রিন্সিপালের স্বাক্ষর</div></div>
       </div>
     </div>`;
   document.getElementById('student-pdf-modal').classList.remove('hidden');
