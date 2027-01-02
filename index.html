@@ -7,10 +7,11 @@
   <link rel="icon" type="image/jpeg" href="logo.jpg" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#065f46" />
-  <script src="https://cdn.tailwindcss.com"></script> <script src="maint.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="maint.js" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script> 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js"></script>
   <link rel="stylesheet" href="ehyaul-uloom-design-refresh.css" />
   <style>
     body { font-family: 'Hind Siliguri', sans-serif; }
@@ -51,7 +52,6 @@
   <aside id="side-drawer" class="fixed top-0 right-0 h-full w-72 bg-white z-50 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col no-print">
     <div class="p-4 bg-emerald-900 text-white flex items-center justify-between"><span class="font-bold text-base">মাদ্রাসা মেনু</span><button onclick="app.toggleDrawer(false)" class="px-2.5 py-1 rounded-lg bg-white/15 text-sm font-bold">✕</button></div>
     <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm font-medium">
-      <!-- এডমিন লগইন করলে পাবলিক মেনু ভাঁজ করার বাটন -->
       <button id="drawer-pub-toggle" onclick="app.togglePubMenu()" class="hidden w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold mb-1">
         <span>🌐 পাবলিক ওয়েবসাইট মেনু</span><span id="drawer-pub-arrow">▼</span>
       </button>
@@ -126,12 +126,12 @@
   <script>
     setTimeout(async () => {
       const box = document.getElementById('public-pages-container');
-      if (!box || box.innerHTML.trim()) return;
+      if (!box || box.innerHTML.trim() || window.__appLoaded) return;
       const files = ['./fb.js','./public-pages.js','./admission-ui.js','./public-forms.js','./result-print.js','./admin-stu-modals.js','./admin-stu-ui.js','./admin-att-ui.js','./admin-tabs-ui.js','./admin-pay-ui.js','./admin-ui.js','./admin-stu-att.js','./admin-stu-edit.js','./admin-stu-status.js','./admin-stu.js','./admin-res.js','./admin-res-tch.js','./admin-pay-rec.js','./admin-pay.js','./admin-att.js','./admin-render.js','./admin-actions.js','./id-card.js','./student-pdf.js','./admin.js','./app.js'];
       const errs = [];
       for (const f of files) { try { await import(f); } catch (err) { errs.push('<li><b>'+f+'</b>: '+err.message+'</li>'); } }
       box.innerHTML = '<div class="p-4 bg-red-50 border-2 border-red-300 rounded-2xl text-red-800 text-xs space-y-1"><p class="font-bold text-sm">নিচের ফাইলটি ঠিক করতে হবে:</p><ul class="list-disc pl-5">'+(errs.join('') || '<li>পেজ রিফ্রেশ দিন</li>')+'</ul></div>';
-    }, 3000);
+    }, 10000);
   </script>
 </body>
 </html>
