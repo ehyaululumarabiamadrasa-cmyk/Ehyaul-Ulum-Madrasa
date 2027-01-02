@@ -1,5 +1,4 @@
 (function () {
-  // হার্ডকোডেড পিন সরানো হয়েছে। কেবল Firestore-এর public_info/maintenance ডকুমেন্টে enabled: true থাকলে চালু হবে।
   const MAINT_URL = 'https://firestore.googleapis.com/v1/projects/ehyaul-ulum-arabia-madrasa/databases/(default)/documents/public_info/maintenance';
   const toBn = s => String(s).replace(/[0-9]/g, d => '০১২৩৪৫৬৭৮৯'[d]);
   const pad = n => String(n).padStart(2, '0');
