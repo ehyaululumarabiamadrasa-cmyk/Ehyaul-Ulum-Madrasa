@@ -1,4 +1,4 @@
-import { db, esc, fmt, today, toast, openPhotoCropper, openPhoneActions, askInput } from "./fb.js";
+import { db, esc, jsArg, fmt, today, toast, openPhotoCropper, openPhoneActions, askInput, safeMediaSrc } from "./fb.js";
 import { initGeoCascade } from "./bd-geo.js";
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { setupStuAttAndProm } from "./admin-stu-att.js";
@@ -56,8 +56,8 @@ export function setupStudentAndAtt(st, ctx) {
   function renderDeptCards() {
     document.getElementById('dept-cards-grid').innerHTML = st.departments.filter(d => ctx.canAccessDept(d.name)).map(d => {
       const cnt = st.students.filter(s => isAct(s) && s.deptName === d.name && ctx.canAccessClass(d.name, s.className)).length;
-      return `<div onclick="app.selectDept('${d.id}')" class="cursor-pointer p-4 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-2xl transition space-y-1">
-        <div class="flex justify-between items-start gap-1"><h4 class="font-bold text-emerald-900">${esc(d.name)}</h4>${ctx.isSuper() ? `<div class="flex gap-1.5 text-xs"><button onclick="event.stopPropagation(); app.editDept('${d.id}')">✏️</button><button onclick="event.stopPropagation(); app.delItem('departments','${d.id}')" class="text-red-600">✕</button></div>` : ''}</div>
+      return `<div onclick="app.selectDept('${jsArg(d.id)}')" class="cursor-pointer p-4 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-2xl transition space-y-1">
+        <div class="flex justify-between items-start gap-1"><h4 class="font-bold text-emerald-900">${esc(d.name)}</h4>${ctx.isSuper() ? `<div class="flex gap-1.5 text-xs"><button onclick="event.stopPropagation(); app.editDept('${jsArg(d.id)}')">✏️</button><button onclick="event.stopPropagation(); app.delItem('departments','${jsArg(d.id)}')" class="text-red-600">✕</button></div>` : ''}</div>
         <p class="text-xs text-slate-600">জামাত: ${(d.classes || []).filter(c => ctx.canAccessClass(d.name, c)).length} টি | ছাত্র: ${fmt(cnt)} জন</p>
       </div>`;
     }).join('') || `<p class="col-span-full text-sm text-slate-400">কোনো বিভাগ অনুমোদিত নয়</p>`;
@@ -69,21 +69,22 @@ export function setupStudentAndAtt(st, ctx) {
     const classes = (stuNav.selDept.classes || []).filter(c => ctx.canAccessClass(stuNav.selDept.name, c));
     document.getElementById('class-cards-grid').innerHTML = classes.length ? classes.map((c, idx) => {
       const cnt = st.students.filter(s => isAct(s) && s.deptName === stuNav.selDept.name && s.className === c).length;
-      return `<div draggable="true" ondragstart="app.dragCls(${idx})" ondragover="event.preventDefault()" ondrop="app.dropCls(${idx})" onclick="app.selectClass('${esc(c)}')" class="cursor-pointer p-3.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl transition space-y-1.5">
+      return `<div draggable="true" ondragstart="app.dragCls(${idx})" ondragover="event.preventDefault()" ondrop="app.dropCls(${idx})" onclick="app.selectClass('${jsArg(c)}')" class="cursor-pointer p-3.5 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl transition space-y-1.5">
         <div class="flex justify-between items-start gap-1"><h4 class="font-bold text-blue-900">${idx+1}. ${esc(c)}</h4>
-        <div class="flex gap-1 text-xs"><button onclick="event.stopPropagation(); app.moveClass(${idx},-1)" class="bg-white px-1 rounded border">⬆️</button><button onclick="event.stopPropagation(); app.moveClass(${idx},1)" class="bg-white px-1 rounded border">⬇️</button><button onclick="event.stopPropagation(); app.editClass('${esc(c)}')">✏️</button><button onclick="event.stopPropagation(); app.delClass('${esc(c)}')" class="text-red-600">✕</button></div></div>
+        <div class="flex gap-1 text-xs"><button onclick="event.stopPropagation(); app.moveClass(${idx},-1)" class="bg-white px-1 rounded border">⬆️</button><button onclick="event.stopPropagation(); app.moveClass(${idx},1)" class="bg-white px-1 rounded border">⬇️</button><button onclick="event.stopPropagation(); app.editClass('${jsArg(c)}')">✏️</button><button onclick="event.stopPropagation(); app.delClass('${jsArg(c)}')" class="text-red-600">✕</button></div></div>
         <p class="text-xs text-slate-600">শিক্ষার্থী: ${fmt(cnt)} জন</p>
       </div>`;
     }).join('') : `<p class="col-span-full text-sm text-slate-500">কোনো জামাত নেই।</p>`;
   }
 
   function stuRowHTML(s, i) {
+    const ph = safeMediaSrc(s.photo, 'image', '');
     return `<tr class="border-b hover:bg-slate-50">
-      <td class="p-2.5 align-top"><div class="flex items-center gap-2 min-w-[145px]"><span class="text-[11px] font-bold bg-slate-100 px-1.5 py-0.5 rounded">#${fmt(i+1)}</span>${s.photo ? `<img src="${s.photo}" class="w-10 h-12 object-cover rounded border shrink-0" />` : ''}<div class="leading-snug">ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || 'নেই')}</div></div></td>
+      <td class="p-2.5 align-top"><div class="flex items-center gap-2 min-w-[145px]"><span class="text-[11px] font-bold bg-slate-100 px-1.5 py-0.5 rounded">#${fmt(i+1)}</span>${ph ? `<img src="${esc(ph)}" class="w-10 h-12 object-cover rounded border shrink-0" />` : ''}<div class="leading-snug">ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || 'নেই')}</div></div></td>
       <td class="p-2.5 align-top min-w-[150px] leading-snug"><b>${esc(s.name)}</b><br><span class="text-slate-600">পিতা: ${esc(s.father)}</span><br><span class="text-slate-500">জন্ম: ${esc(s.dob || '-')} ${s.bloodGroup ? `• <b class="text-red-700">${esc(s.bloodGroup)}</b>` : ''}</span></td>
       <td class="p-2.5 align-top min-w-[170px] leading-snug"><b>${esc(s.deptName || '')}</b> (${esc(s.className)})<br><span class="text-slate-600">${esc(s.village || '')}, ${esc(s.geoThana || '')}, ${esc(s.geoDist || '')}</span><br><span class="text-[11px] text-blue-700">বর্ষ: ${esc(s.academicYear || '২০২৬-২৭')}</span></td>
-      <td class="p-2.5 align-top min-w-[125px] leading-snug"><button onclick="app.openPhoneActions('${esc(s.phone)}','${esc(s.name)}')" class="text-blue-700 font-bold underline">📞 ${esc(s.phone)}</button><br><b class="text-emerald-800">বেতন: ${esc(s.monthlyFee || '-')}</b></td>
-      <td class="p-2.5 align-top text-center"><button onclick="app.openStuMenu('${s.id}')" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-800 font-bold text-lg border border-slate-300 shadow-sm">⋮</button></td>
+      <td class="p-2.5 align-top min-w-[125px] leading-snug"><button onclick="app.openPhoneActions('${jsArg(s.phone)}','${jsArg(s.name)}')" class="text-blue-700 font-bold underline">📞 ${esc(s.phone)}</button><br><b class="text-emerald-800">বেতন: ${esc(s.monthlyFee || '-')}</b></td>
+      <td class="p-2.5 align-top text-center"><button onclick="app.openStuMenu('${jsArg(s.id)}')" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-800 font-bold text-lg border border-slate-300 shadow-sm">⋮</button></td>
     </tr>`;
   }
 
