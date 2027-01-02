@@ -1,4 +1,4 @@
-import { esc, toast } from "./fb.js";
+import { esc, toast, safeMediaSrc } from "./fb.js";
 import { getPrincipalSign, getPublicSettings } from "./public-forms.js";
 
 let tCurList = [], tCurSide = 'both';
@@ -12,8 +12,10 @@ function ensureStyles() {
 
 function buildTeacherFront(t, qrSrc, addr, signImg) {
   const row = (l, v, ex = '') => `<div class="flex items-baseline text-[10.5px] leading-snug border-b border-amber-200/70 pb-0.5"><span class="font-semibold text-slate-600 w-[78px] shrink-0">${l}</span><span class="mr-1.5 text-amber-700 font-bold">:</span><span class="font-bold text-slate-900 break-words ${ex}">${esc(v || '-')}</span></div>`;
-  const photo = t.photo ? `<img src="${t.photo}" class="w-full h-full object-cover" />` : `<span class="text-2xl">👨‍🏫</span>`;
-  const sign = signImg ? `<img src="${signImg}" class="h-8 max-w-[100px] mx-auto object-contain mb-0.5" />` : `<div class="h-7"></div>`;
+  const safePh = safeMediaSrc(t.photo, 'image', '');
+  const safeSign = safeMediaSrc(signImg, 'image', '');
+  const photo = safePh ? `<img src="${esc(safePh)}" class="w-full h-full object-cover" />` : `<span class="text-2xl">👨‍🏫</span>`;
+  const sign = safeSign ? `<img src="${esc(safeSign)}" class="h-8 max-w-[100px] mx-auto object-contain mb-0.5" />` : `<div class="h-7"></div>`;
   return `
     <div style="background:linear-gradient(180deg,#ffffff 0%,#f8fafc 55%,#eff6ff 100%);border-color:#1e3a8a;" class="id-card-item shadow-xl">
       <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.06] pt-10"><img src="logo.jpg" onerror="this.onerror=null;this.src='Logo.jpg';" class="w-40 h-40 object-contain" /></div>
