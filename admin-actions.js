@@ -1,4 +1,4 @@
-import { db, today, toast, askConfirm, askInput } from "./fb.js";
+import { db, today, toast, askConfirm, askInput, writeAuditLog, syncFeeVerificationByPair } from "./fb.js";
 import { collection, doc, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function compressSignPng(file, maxW = 280) {
@@ -30,6 +30,13 @@ export function setupAdminActions(st, ctx) {
       document.querySelectorAll('.ast-cls-chk').forEach(c => c.checked = (a.allowedClasses || []).includes(c.value));
       toast('অনুমতি পরিবর্তন করে সেভ চাপুন');
     },
+    toggleAssistantActive: async (id, makeActive) => {
+      if (!ctx.isSuper()) return;
+      await updateDoc(doc(db, 'admins', id), { active: !!makeActive, updatedAt: Date.now() });
+      await writeAuditLog(makeActive ? 'সহকারী এডমিন সক্রিয়' : 'সহকারী এডমিন নিষ্ক্রিয়', 'admins', id);
+      toast(makeActive ? 'অ্যাডমিন সক্রিয় হয়েছে' : 'অ্যাডমিন নিষ্ক্রিয় করা হয়েছে');
+      ctx.loadAll();
+    },
     approveAdmission: async id => {
       const a = st.admissions.find(x => x.id === id); if (!a) return;
       const dakhila = await askInput('ভর্তি গৃহীত করতে ফরম/দাখিলা নাম্বার দিন (না চাইলে খালি রাখুন):', '', 'ফরম/দাখিলা নং');
@@ -48,15 +55,19 @@ export function setupAdminActions(st, ctx) {
           geoThana: a.permThana || '', geoDist: a.permDist || '', photo: a.photo || '', bloodGroup: a.bloodGroup || '', createdAt: Date.now()
         });
       }
+      await writeAuditLog('ভর্তি আবেদন অনুমোদন', 'admissions', id, `${a.name} (দাখিলা: ${dakhila || '-'})`);
       toast('ভর্তি গৃহীত হয়েছে!'); ctx.loadAll();
     },
     verifyFee: async id => {
       const f = st.fees.find(x => x.id === id); if (!f) return;
       await updateDoc(doc(db, 'fee_payments', id), { status: 'পরিশোধিত' });
+      f.status = 'পরিশোধিত';
       if (!f.recorded) {
         await addDoc(collection(db, 'accounts'), { date: today(), title: `মাসিক বেতন - ${f.name} (${f.month})`, period: 'বর্তমান', type: 'আয়', amount: Number(f.amount), createdAt: Date.now() });
         await updateDoc(doc(db, 'fee_payments', id), { recorded: true });
       }
+      await syncFeeVerificationByPair(f.dakhila, f.roll, st.fees);
+      await writeAuditLog('মাসিক বেতন নিশ্চিত', 'fee_payments', id, `${f.name} (${f.month}) ৳${f.amount}`);
       toast('বেতন নিশ্চিত হয়েছে!'); ctx.loadAll();
     },
     verifyOnlineDon: async id => {
@@ -67,12 +78,24 @@ export function setupAdminActions(st, ctx) {
         await addDoc(collection(db, 'accounts'), { date: today(), title: `${d.type} - ${d.name} (${d.trxId})`, period: 'বর্তমান', type: 'আয়', amount: Number(d.amount), createdAt: Date.now() });
         await updateDoc(doc(db, 'online_donations', id), { recorded: true });
       }
+      await writeAuditLog('অনলাইন দান নিশ্চিত', 'online_donations', id, `${d.name} ৳${d.amount}`);
       toast('দান নিশ্চিত হয়েছে!'); ctx.loadAll();
     },
-    setStatus: async (col, id, status) => { await updateDoc(doc(db, col, id), { status }); toast('আপডেট হয়েছে'); ctx.loadAll(); },
+    setStatus: async (col, id, status) => {
+      await updateDoc(doc(db, col, id), { status });
+      await writeAuditLog('স্ট্যাটাস পরিবর্তন', col, id, status);
+      toast('আপডেট হয়েছে'); ctx.loadAll();
+    },
     delItem: async (col, id) => {
       if (!(await askConfirm('আপনি কি নিশ্চিতভাবে এটি মুছে ফেলতে চান?'))) return;
-      await deleteDoc(doc(db, col, id)); toast('মুছে ফেলা হয়েছে'); await ctx.loadAll();
+      const oldFee = col === 'fee_payments' ? st.fees.find(x => x.id === id) : null;
+      await deleteDoc(doc(db, col, id));
+      if (oldFee) {
+        const remaining = st.fees.filter(x => x.id !== id);
+        await syncFeeVerificationByPair(oldFee.dakhila, oldFee.roll, remaining);
+      }
+      await writeAuditLog('তথ্য মুছে ফেলা', col, id);
+      toast('মুছে ফেলা হয়েছে'); await ctx.loadAll();
       if ((col === 'notices' || col === 'gallery') && ctx.reloadMedia) ctx.reloadMedia();
     }
   });
