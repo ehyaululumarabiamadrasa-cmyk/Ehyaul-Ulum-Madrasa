@@ -1,4 +1,4 @@
-import { esc, fmt } from "./fb.js";
+import { esc, fmt, safeMediaSrc } from "./fb.js";
 import { getPrincipalSign, getEduDirectorSign, getPublicSettings } from "./public-forms.js";
 
 export function showStudentPDF(s) {
