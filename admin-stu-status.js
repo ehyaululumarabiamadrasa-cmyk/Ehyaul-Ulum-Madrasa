@@ -1,4 +1,4 @@
-import { db, esc, fmt, today, toast } from "./fb.js";
+import { db, esc, jsArg, fmt, today, toast, safeMediaSrc } from "./fb.js";
 import { doc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { showStudentListPrint } from "./student-pdf.js";
 
@@ -26,7 +26,7 @@ export function setupStuStatus(st, ctx) {
     if (allowPick) {
       document.getElementById('dep-stu-id').value = ''; lbl.classList.add('hidden'); pickWrap.classList.remove('hidden');
       const act = st.students.filter(s => (!s.studentStatus || s.studentStatus === 'active') && ctx.canAccessClass(s.deptName, s.className));
-      document.getElementById('dep-stu-pick').innerHTML = `<option value="">-- শিক্ষার্থী বেছে নিন --</option>` + act.map(s => `<option value="${s.id}">${esc(s.name)} (${esc(s.dakhila)} - ${esc(s.className)})</option>`).join('');
+      document.getElementById('dep-stu-pick').innerHTML = `<option value="">-- শিক্ষার্থী বেছে নিন --</option>` + act.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.dakhila)} - ${esc(s.className)})</option>`).join('');
     } else {
       const s = st.students.find(x => x.id === sid); if (!s) return;
       document.getElementById('dep-stu-id').value = sid; lbl.innerText = `${s.name} (ফরম: ${s.dakhila}, জামাত: ${s.className})`;
@@ -71,31 +71,40 @@ export function setupStuStatus(st, ctx) {
 
   function renderHistoryList() {
     const list = getHistoryRecords();
-    document.getElementById('hist-list-body').innerHTML = list.length ? list.map(s => `<tr class="border-b"><td class="p-2.5"><div class="flex items-center gap-2 min-w-[120px]">${s.photo ? `<img src="${s.photo}" class="w-9 h-10 object-cover rounded border shrink-0" />` : ''}<div>ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || '-')}</div></div></td><td class="p-2.5"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}</td><td class="p-2.5"><b>${esc(s.deptName)}</b> (${esc(s.className)})<br><span class="text-blue-700">${esc(s.academicYear)}</span></td><td class="p-2.5">${s.studentStatus==='farewell'?'🎓 বিদায়ী':s.studentStatus==='expelled'?'🚫 কর্তনকৃত':'📚 অধ্যয়নরত'}</td><td class="p-2.5"><button onclick="app.openPhoneActions('${esc(s.phone)}','${esc(s.name)}')" class="text-blue-700 font-bold underline">${esc(s.phone)}</button></td></tr>`).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">এই শিক্ষাবর্ষে কোনো ছাত্রের রেকর্ড নেই</td></tr>`;
+    document.getElementById('hist-list-body').innerHTML = list.length ? list.map(s => {
+      const ph = safeMediaSrc(s.photo, 'image', '');
+      return `<tr class="border-b"><td class="p-2.5"><div class="flex items-center gap-2 min-w-[120px]">${ph ? `<img src="${esc(ph)}" class="w-9 h-10 object-cover rounded border shrink-0" />` : ''}<div>ফরম: <b>${esc(s.dakhila)}</b><br>রোল: ${esc(s.roll || '-')}</div></div></td><td class="p-2.5"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}</td><td class="p-2.5"><b>${esc(s.deptName)}</b> (${esc(s.className)})<br><span class="text-blue-700">${esc(s.academicYear)}</span></td><td class="p-2.5">${s.studentStatus==='farewell'?'🎓 বিদায়ী':s.studentStatus==='expelled'?'🚫 কর্তনকৃত':'📚 অধ্যয়নরত'}</td><td class="p-2.5"><button onclick="app.openPhoneActions('${jsArg(s.phone)}','${jsArg(s.name)}')" class="text-blue-700 font-bold underline">${esc(s.phone)}</button></td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">এই শিক্ষাবর্ষে কোনো ছাত্রের রেকর্ড নেই</td></tr>`;
   }
 
   function renderFarewellDepts() {
     const fwList = st.students.filter(s => s.studentStatus === 'farewell');
     document.getElementById('fw-dept-view').innerHTML = st.departments.filter(d => ctx.canAccessDept(d.name)).map(d => {
       const cnt = fwList.filter(s => s.deptName === d.name).length;
-      return `<div onclick="app.selectFwDept('${d.id}')" class="cursor-pointer p-4 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-2xl"><h4 class="font-bold text-emerald-900">${esc(d.name)}</h4><p class="text-xs text-slate-600">বিদায়ী ছাত্র: ${fmt(cnt)} জন</p></div>`;
+      return `<div onclick="app.selectFwDept('${jsArg(d.id)}')" class="cursor-pointer p-4 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-2xl"><h4 class="font-bold text-emerald-900">${esc(d.name)}</h4><p class="text-xs text-slate-600">বিদায়ী ছাত্র: ${fmt(cnt)} জন</p></div>`;
     }).join('');
   }
   function renderFarewellClasses() {
     if (!fwDept) return;
     document.getElementById('fw-dept-title').innerText = fwDept.name;
     const fwList = st.students.filter(s => s.studentStatus === 'farewell' && s.deptName === fwDept.name);
-    document.getElementById('fw-class-grid').innerHTML = (fwDept.classes || []).filter(c => ctx.canAccessClass(fwDept.name, c)).map(c => `<div onclick="app.selectFwClass('${esc(c)}')" class="cursor-pointer p-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl"><h4 class="font-bold text-blue-900">${esc(c)}</h4><p class="text-xs text-slate-600">বিদায়ী ছাত্র: ${fmt(fwList.filter(s=>s.className===c).length)} জন</p></div>`).join('') || `<p class="col-span-full text-xs text-slate-500">কোনো জামাত নেই</p>`;
+    document.getElementById('fw-class-grid').innerHTML = (fwDept.classes || []).filter(c => ctx.canAccessClass(fwDept.name, c)).map(c => `<div onclick="app.selectFwClass('${jsArg(c)}')" class="cursor-pointer p-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-2xl"><h4 class="font-bold text-blue-900">${esc(c)}</h4><p class="text-xs text-slate-600">বিদায়ী ছাত্র: ${fmt(fwList.filter(s=>s.className===c).length)} জন</p></div>`).join('') || `<p class="col-span-full text-xs text-slate-500">কোনো জামাত নেই</p>`;
   }
   function renderFarewellList() {
     if (!fwDept || !fwCls) return;
     document.getElementById('fw-cls-title').innerText = `${fwDept.name} ➔ ${fwCls} (বিদায়ী ছাত্র)`;
     const list = st.students.filter(s => s.studentStatus === 'farewell' && s.deptName === fwDept.name && s.className === fwCls);
-    document.getElementById('fw-list-body').innerHTML = list.length ? list.map(s => `<tr class="border-b"><td class="p-2.5"><div class="flex items-center gap-2 min-w-[120px]">${s.photo ? `<img src="${s.photo}" class="w-9 h-10 object-cover rounded border shrink-0" />` : ''}<span>ফরম: <b>${esc(s.dakhila)}</b></span></div></td><td class="p-2.5"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}</td><td class="p-2.5">বিদায়: <b>${esc(s.departDate || '-')}</b><br>পড়াশোনা: <span class="text-emerald-800 font-semibold">${esc(s.studyDuration || '-')}</span>${s.departNote ? `<br><span class="text-slate-500">${esc(s.departNote)}</span>` : ''}</td><td class="p-2.5"><button onclick="app.openPhoneActions('${esc(s.phone)}','${esc(s.name)}')" class="text-blue-700 font-bold underline">${esc(s.phone)}</button></td><td class="p-2.5 space-x-1 whitespace-nowrap"><button onclick="app.openStudentPDF('${s.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-bold">📄 PDF</button><button onclick="app.restoreStudent('${s.id}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">সক্রিয় করুন</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">কোনো বিদায়ী ছাত্র নেই</td></tr>`;
+    document.getElementById('fw-list-body').innerHTML = list.length ? list.map(s => {
+      const ph = safeMediaSrc(s.photo, 'image', '');
+      return `<tr class="border-b"><td class="p-2.5"><div class="flex items-center gap-2 min-w-[120px]">${ph ? `<img src="${esc(ph)}" class="w-9 h-10 object-cover rounded border shrink-0" />` : ''}<span>ফরম: <b>${esc(s.dakhila)}</b></span></div></td><td class="p-2.5"><b>${esc(s.name)}</b><br>পিতা: ${esc(s.father)}</td><td class="p-2.5">বিদায়: <b>${esc(s.departDate || '-')}</b><br>পড়াশোনা: <span class="text-emerald-800 font-semibold">${esc(s.studyDuration || '-')}</span>${s.departNote ? `<br><span class="text-slate-500">${esc(s.departNote)}</span>` : ''}</td><td class="p-2.5"><button onclick="app.openPhoneActions('${jsArg(s.phone)}','${jsArg(s.name)}')" class="text-blue-700 font-bold underline">${esc(s.phone)}</button></td><td class="p-2.5 space-x-1 whitespace-nowrap"><button onclick="app.openStudentPDF('${jsArg(s.id)}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-bold">📄 PDF</button><button onclick="app.restoreStudent('${jsArg(s.id)}')" class="bg-blue-100 text-blue-800 px-2 py-1 rounded">সক্রিয় করুন</button><button onclick="app.delItem('students','${jsArg(s.id)}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">কোনো বিদায়ী ছাত্র নেই</td></tr>`;
   }
   function renderExpelledList() {
     const list = st.students.filter(s => s.studentStatus === 'expelled' && ctx.canAccessClass(s.deptName, s.className));
-    document.getElementById('exp-list-body').innerHTML = list.length ? list.map(s => `<tr class="border-b"><td class="p-2.5"><div class="flex items-center gap-2 min-w-[120px]">${s.photo ? `<img src="${s.photo}" class="w-9 h-10 object-cover rounded border shrink-0" />` : ''}<span>ফরম: <b>${esc(s.dakhila)}</b></span></div></td><td class="p-2.5"><b>${esc(s.name)}</b><br>${esc(s.deptName||'')} (${esc(s.className||'')})</td><td class="p-2.5">তারিখ: <b>${esc(s.departDate || '-')}</b><br>কারণ: <span class="text-red-700 font-semibold">${esc(s.studyDuration || '-')}</span>${s.departNote ? `<br>${esc(s.departNote)}` : ''}</td><td class="p-2.5"><button onclick="app.openPhoneActions('${esc(s.phone)}','${esc(s.name)}')" class="text-blue-700 font-bold underline">${esc(s.phone)}</button></td><td class="p-2.5 space-x-1 whitespace-nowrap"><button onclick="app.restoreStudent('${s.id}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-bold">♻️ পুনরায় সক্রিয়</button><button onclick="app.delItem('students','${s.id}')" class="text-red-600 px-1">মুছুন</button></td></tr>`).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">কোনো কর্তনকৃত শিক্ষার্থী নেই</td></tr>`;
+    document.getElementById('exp-list-body').innerHTML = list.length ? list.map(s => {
+      const ph = safeMediaSrc(s.photo, 'image', '');
+      return `<tr class="border-b"><td class="p-2.5"><div class="flex items-center gap-2 min-w-[120px]">${ph ? `<img src="${esc(ph)}" class="w-9 h-10 object-cover rounded border shrink-0" />` : ''}<span>ফরম: <b>${esc(s.dakhila)}</b></span></div></td><td class="p-2.5"><b>${esc(s.name)}</b><br>${esc(s.deptName||'')} (${esc(s.className||'')})</td><td class="p-2.5">তারিখ: <b>${esc(s.departDate || '-')}</b><br>কারণ: <span class="text-red-700 font-semibold">${esc(s.studyDuration || '-')}</span>${s.departNote ? `<br>${esc(s.departNote)}` : ''}</td><td class="p-2.5"><button onclick="app.openPhoneActions('${jsArg(s.phone)}','${jsArg(s.name)}')" class="text-blue-700 font-bold underline">${esc(s.phone)}</button></td><td class="p-2.5 space-x-1 whitespace-nowrap"><button onclick="app.restoreStudent('${jsArg(s.id)}')" class="bg-emerald-100 text-emerald-800 px-2 py-1 rounded font-bold">♻️ পুনরায় সক্রিয়</button><button onclick="app.delItem('students','${jsArg(s.id)}')" class="text-red-600 px-1">মুছুন</button></td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="p-4 text-center text-slate-400">কোনো কর্তনকৃত শিক্ষার্থী নেই</td></tr>`;
   }
 
   Object.assign(window.app, {
