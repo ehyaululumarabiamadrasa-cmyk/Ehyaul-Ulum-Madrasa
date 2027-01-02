@@ -1,4 +1,4 @@
-import { db, esc, fmt, today, toast } from "./fb.js";
+import { db, esc, jsArg, fmt, today, toast } from "./fb.js";
 import { doc, setDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 export function setupTchAttAndLeave(st, ctx) {
@@ -18,13 +18,13 @@ export function setupTchAttAndLeave(st, ctx) {
     const sorted = [...st.teachers].sort((a, b) => (Number(a.serialOrder) || 99999) - (Number(b.serialOrder) || 99999));
     document.getElementById('tch-att-board').innerHTML = sorted.map(t => {
       const rec = st.tchAtt.find(a => a.date === dt && ((a.teacherId && a.teacherId === t.id) || (t.email && a.teacherEmail === t.email.toLowerCase())));
-      return `<div class="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${esc(t.name)}</b> (${esc(t.role)}) — ${rec ? `<b class="${rec.status==='উপস্থিত'?'text-emerald-700':'text-red-600'}">${esc(rec.status)}</b> (${esc(rec.time||'')})` : `<span class="text-slate-400">হাজিরা নেই</span>`}</div><div class="flex gap-1"><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','উপস্থিত')" class="bg-emerald-600 text-white px-2 py-1 rounded">উপস্থিত</button><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','অনুপস্থিত')" class="bg-red-600 text-white px-2 py-1 rounded">অনুপস্থিত</button><button onclick="app.markTchAttAdmin('${t.id}','${esc(t.email||'')}','${esc(t.name)}','ছুটি')" class="bg-amber-400 px-2 py-1 rounded">ছুটি</button></div></div>`;
+      return `<div class="p-2.5 bg-slate-50 rounded-xl border flex flex-wrap justify-between items-center gap-2"><div><b>${esc(t.name)}</b> (${esc(t.role)}) — ${rec ? `<b class="${rec.status==='উপস্থিত'?'text-emerald-700':'text-red-600'}">${esc(rec.status)}</b> (${esc(rec.time||'')})` : `<span class="text-slate-400">হাজিরা নেই</span>`}</div><div class="flex gap-1"><button onclick="app.markTchAttAdmin('${jsArg(t.id)}','${jsArg(t.email||'')}','${jsArg(t.name)}','উপস্থিত')" class="bg-emerald-600 text-white px-2 py-1 rounded">উপস্থিত</button><button onclick="app.markTchAttAdmin('${jsArg(t.id)}','${jsArg(t.email||'')}','${jsArg(t.name)}','অনুপস্থিত')" class="bg-red-600 text-white px-2 py-1 rounded">অনুপস্থিত</button><button onclick="app.markTchAttAdmin('${jsArg(t.id)}','${jsArg(t.email||'')}','${jsArg(t.name)}','ছুটি')" class="bg-amber-400 px-2 py-1 rounded">ছুটি</button></div></div>`;
     }).join('') || `<p class="text-slate-400">কোনো শিক্ষক নেই</p>`;
   }
 
   function fillTchIndDropdown() {
     const sorted = [...st.teachers].sort((a, b) => (Number(a.serialOrder) || 99999) - (Number(b.serialOrder) || 99999));
-    document.getElementById('tch-ind-sel').innerHTML = `<option value="">একজন শিক্ষকের হিসাব...</option>` + sorted.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('');
+    document.getElementById('tch-ind-sel').innerHTML = `<option value="">একজন শিক্ষকের হিসাব...</option>` + sorted.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
   }
 
   function renderTchIndAtt() {
@@ -42,8 +42,8 @@ export function setupTchAttAndLeave(st, ctx) {
   }
 
   Object.assign(window.app, {
-    markMyTchAtt: async status => { const dt = today(), em = ctx.myEmail(), t = st.teachers.find(x => x.email === em); await setDoc(doc(db, 'teacher_attendance', `${dt}__${em.replace(/[^a-z0-9]/g,'_')}`), { date: dt, teacherId: t?.id || '', teacherEmail: em, teacherName: t?.name || em, status, time: new Date().toLocaleTimeString('bn-BD'), markedBy: em, createdAt: Date.now() }); toast(`হাজিরা (${status}) সেভ হয়েছে!`); ctx.loadAll(); },
-    markTchAttAdmin: async (tid, email, name, status) => { const dt = ctx.val('tch-att-date') || today(), key = (email || tid).toLowerCase().replace(/[^a-z0-9]/g,'_'); await setDoc(doc(db, 'teacher_attendance', `${dt}__${key}`), { date: dt, teacherId: tid, teacherEmail: email.toLowerCase(), teacherName: name, status, time: new Date().toLocaleTimeString('bn-BD'), markedBy: ctx.myEmail(), createdAt: Date.now() }); toast(`${name}: ${status}`); ctx.loadAll(); },
+    markMyTchAtt: async status => { const dt = today(), em = ctx.myEmail(), t = st.teachers.find(x => x.email === em); await setDoc(doc(db, 'teacher_attendance', `${dt}__${em.replace(/[^a-z0-9]/g,'_')}`), { date: dt, teacherId: t?.id || '', teacherEmail: em, teacherName: t?.name || em, status, time: new Date().toLocaleTimeString('bn-BD', { timeZone: 'Asia/Dhaka' }), markedBy: em, createdAt: Date.now() }); toast(`হাজিরা (${status}) সেভ হয়েছে!`); ctx.loadAll(); },
+    markTchAttAdmin: async (tid, email, name, status) => { const dt = ctx.val('tch-att-date') || today(), key = (email || tid).toLowerCase().replace(/[^a-z0-9]/g,'_'); await setDoc(doc(db, 'teacher_attendance', `${dt}__${key}`), { date: dt, teacherId: tid, teacherEmail: email.toLowerCase(), teacherName: name, status, time: new Date().toLocaleTimeString('bn-BD', { timeZone: 'Asia/Dhaka' }), markedBy: ctx.myEmail(), createdAt: Date.now() }); toast(`${name}: ${status}`); ctx.loadAll(); },
     renderTchAttBoard, renderTchIndAtt,
     returnFromLeave: async () => { await setDoc(doc(db, 'teacher_leaves', ctx.myEmail()), { email: ctx.myEmail(), active: true, updatedAt: Date.now() }); toast('পুনরায় সক্রিয় হয়েছেন!'); ctx.loadAll(); }
   });
