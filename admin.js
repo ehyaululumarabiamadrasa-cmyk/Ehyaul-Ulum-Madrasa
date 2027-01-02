@@ -141,9 +141,7 @@ export function setupAdmin(reloadPublic, reloadMedia) {
     await loadAllAdminData();
     const firstTab = (isSuper || myPerms.includes('overview')) ? 'overview' : (myPerms[0] || 'leave');
     window.app.openAdminTab(firstTab);
-  });
-
-  document.getElementById('login-form').addEventListener('submit', async e => { e.preventDefault(); document.getElementById('login-error').innerText = ''; loginTried = true; try { await signInWithEmailAndPassword(auth, val('login-email'), document.getElementById('login-pass').value); } catch (err) { loginTried = false; document.getElementById('login-error').innerText = 'ইমেইল বা পাসওয়ার্ড ভুল!'; toast('ভুল তথ্য!', true); } });
+  });document.getElementById('login-form').addEventListener('submit', async e => { e.preventDefault(); document.getElementById('login-error').innerText = ''; loginTried = true; try { await signInWithEmailAndPassword(auth, val('login-email'), document.getElementById('login-pass').value); } catch (err) { loginTried = false; document.getElementById('login-error').innerText = 'ইমেইল বা পাসওয়ার্ড ভুল!'; toast('ভুল তথ্য!', true); } });
   document.getElementById('assistant-form').addEventListener('submit', async e => {
     e.preventDefault(); if (!isSuper) return;
     const email = val('ast-email').toLowerCase(), name = val('ast-name'), pass = document.getElementById('ast-pass').value;
@@ -249,4 +247,42 @@ async function loadAllAdminData() {
     [st.departments, st.students, st.teachers, st.hostel, st.donors, st.accounts, st.admissions, st.fees, st.onlineDon, st.corrections, st.results, st.messages, st.notices, st.gallery, st.attendance, st.holidays, st.leaves, st.templates, st.schedules, st.tchAtt, st.admins, st.auditLogs] = await Promise.all([
       fetchCol('departments'),
       needStu ? fetchScoped('students') : Promise.resolve([]),
-      hasP('teachers') ? fetchCol('te
+      hasP('teachers') ? fetchCol('teachers') : fetchOwn('teachers', 'email'),
+      hasP('hostel') ? fetchCol('hostel') : Promise.resolve([]),
+      hasP('hostel') ? fetchCol('donors') : Promise.resolve([]),
+      hasP('accounts') ? fetchCol('accounts') : Promise.resolve([]),
+      hasP('admissions') ? fetchCol('admissions') : Promise.resolve([]),
+      hasP('payments') ? fetchCol('fee_payments') : Promise.resolve([]),
+      hasP('payments') ? fetchCol('online_donations') : Promise.resolve([]),
+      hasP('corrections') ? fetchCol('correction_requests') : Promise.resolve([]),
+      hasP('results') ? fetchScoped('results') : Promise.resolve([]),
+      hasP('messages') ? fetchCol('messages') : Promise.resolve([]),
+      hasP('media') ? fetchCol('notices') : Promise.resolve([]),
+      hasP('media') ? fetchCol('gallery') : Promise.resolve([]),
+      needAtt ? fetchScoped('attendance') : Promise.resolve([]),
+      fetchCol('holidays'),
+      (hasP('teachers') || isSuper) ? fetchCol('teacher_leaves') : ownLeave(),
+      needTpl ? fetchScoped('exam_templates') : Promise.resolve([]),
+      hasP('teachers') ? fetchCol('teacher_schedules') : fetchOwn('teacher_schedules', 'teacherEmail'),
+      hasP('teachers') ? fetchCol('teacher_attendance') : fetchOwn('teacher_attendance', 'teacherEmail'),
+      isSuper ? fetchCol('admins') : Promise.resolve([]),
+      isSuper ? fetchCol('audit_logs') : Promise.resolve([])
+    ]);
+
+    if (st.departments.length === 0 && isSuper) {
+      for (const name of ['কিতাব বিভাগ', 'নুরানী বিভাগ', 'নাজেরা বিভাগ', 'হিফজ বিভাগ']) await addDoc(collection(db, 'departments'), { name, classes: [], createdAt: Date.now() });
+      st.departments = await fetchCol('departments');
+    }
+    if (isSuper) {
+      document.getElementById('ast-dept-boxes').innerHTML = st.departments.map(d => `<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ast-dept-chk" value="${esc(d.name)}" /> <span>${esc(d.name)}</span></label>`).join('');
+      const clsHtml = []; st.departments.forEach(d => (d.classes || []).forEach(c => clsHtml.push(`<label class="flex items-center gap-1 cursor-pointer"><input type="checkbox" class="ast-cls-chk" value="${esc(d.name)}::${esc(c)}" /> <span>${esc(c)} <small class="text-slate-400">(${esc(d.name)})</small></span></label>`)));
+      document.getElementById('ast-class-boxes').innerHTML = clsHtml.join('');
+    }
+    renderOverview(st, isSuper, myPerms, { canAccessClass: (d, c) => isSuper || (allowedDepts.length === 0 && allowedClasses.length === 0) || allowedDepts.includes(d) || allowedClasses.includes(`${d}::${c}`) });
+    stuMod.renderDeptCards(); stuMod.renderFilteredStudents(); stuMod.refreshClassIfOpen(); stuMod.renderAttHistory();
+    resTchMod.renderTeachers(); resTchMod.renderMyLeaveStatus(); resTchMod.renderResults();
+    resTchMod.renderTchAttBoard(); resTchMod.fillTchIndDropdown(); resTchMod.renderMySched(); resTchMod.renderMyAttStatus();
+    payMod.refreshPayments();
+    renderOtherAdminTabs(st, isSuper, val);
+  } catch (e) { toast('ডাটা লোড ব্যর্থ!', true); }
+}
