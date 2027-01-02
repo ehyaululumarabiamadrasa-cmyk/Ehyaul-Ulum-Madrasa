@@ -1,4 +1,4 @@
-import { esc, toast } from "./fb.js";
+import { esc, toast, safeMediaSrc } from "./fb.js";
 import { getPrincipalSign, getPublicSettings } from "./public-forms.js";
 import { buildBackCardHTML } from "./id-card-back.js";
 
@@ -35,8 +35,10 @@ function makeQrHtml(url) {
 }
 
 function buildSingleCardHTML(s, qrHtml, address, signImg) {
-  const photoHTML = s.photo ? `<img src="${s.photo}" class="w-full h-full object-cover" />` : `<svg class="w-12 h-12 text-slate-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>`;
-  const signHTML = signImg ? `<img src="${signImg}" class="h-8 max-w-[105px] mx-auto object-contain mb-0.5" />` : `<div class="h-7"></div>`;
+  const safePh = safeMediaSrc(s.photo, 'image', '');
+  const safeSign = safeMediaSrc(signImg, 'image', '');
+  const photoHTML = safePh ? `<img src="${esc(safePh)}" class="w-full h-full object-cover" />` : `<svg class="w-12 h-12 text-slate-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>`;
+  const signHTML = safeSign ? `<img src="${esc(safeSign)}" class="h-8 max-w-[105px] mx-auto object-contain mb-0.5" />` : `<div class="h-7"></div>`;
   const row = (lbl, val, ex='') => `<div class="flex items-baseline text-[10.5px] leading-snug border-b border-emerald-200/70 pb-0.5"><span class="font-semibold text-slate-700 w-[80px] shrink-0">${lbl}</span><span class="mr-1.5 text-emerald-800 font-bold">:</span><span class="font-bold text-slate-900 break-words ${ex}">${esc(val || '-')}</span></div>`;
 
   return `
